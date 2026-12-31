@@ -4,7 +4,7 @@ import {WebStandardStreamableHTTPServerTransport} from '@modelcontextprotocol/sd
 import {z} from 'zod';
 import {catalog,discover,guidance,version} from '../src/catalog.js';
 import {executorFor,searchHelp,executeHelp} from '../src/code.js';
-import {landing} from './landing.js';
+
 
 // There is no native client on the edge. Give the interpreter only the setup provider.
 const actions=catalog(null);
@@ -46,14 +46,6 @@ export default {
     if(!['/mcp','/mcp/'].includes(url.pathname))return new Response(null,{status:404});
     const origin=request.headers.get('origin');
     if(origin!==null && origin!==url.origin)return new Response('Origin denied',{status:403,headers});
-    if(['GET','HEAD'].includes(request.method) && !request.headers.get('accept')?.includes('text/event-stream')){
-      const nonce=crypto.randomUUID();
-      return new Response(request.method==='HEAD'?null:landing(nonce,available),{headers:{...headers,
-        'cache-control':'no-store, no-transform',
-        'content-type':'text/html; charset=utf-8',
-        'content-security-policy':"default-src 'none'; font-src 'self'; img-src 'self'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
-      }});
-    }
     if(request.method!=='POST')return new Response(null,{status:405,headers:{...headers,allow:'POST'}});
     if(Number(request.headers.get('content-length'))>32768)return new Response(null,{status:413,headers});
     const mcp=server(available);

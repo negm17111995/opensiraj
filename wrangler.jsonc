@@ -13,26 +13,7 @@
   "limits": {
     "cpu_ms": 25
   },
-  "routes": [
-    {
-      "pattern": "https://opensiraj.com/mcp",
-      "zone_name": "opensiraj.com"
-    },
-    {
-      "pattern": "https://opensiraj.com/mcp/",
-      "zone_name": "opensiraj.com"
-    }
-  ],
-  "rules": [
-    {
-      "type": "Text",
-      "globs": [
-        "**/*.svg",
-        "**/*.css"
-      ],
-      "fallthrough": true
-    }
-  ],
+  "routes": [],
   "vars": {
     "DESKTOP_DISTRIBUTION": "public"
   }

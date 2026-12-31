@@ -7,17 +7,19 @@ import {launch,version} from '../src/catalog.js';
 const url=new URL(process.argv[2] || 'http://127.0.0.1:8787/mcp');
 const client=new Client({name:'opensiraj-smoke',version});
 try{
-  const page=await fetch(url,{headers:{accept:'text/html'}});
-  assert.equal(page.status,200);
-  const html=await page.text();
-  const policy=page.headers.get('content-security-policy');
-  assert.match(policy,/font-src 'self'/);
-  const nonce=policy.match(/script-src 'nonce-([^']+)'/)[1];
-  assert.ok(html.includes('<style nonce="'+nonce+'">'));
-  assert.ok(html.includes('<script nonce="'+nonce+'">'));
-  for(const asset of ['archivo.woff2','alexandria-arabic.woff2'])assert.ok(html.includes('/fonts/'+asset));
-  for(const selector of ['class="logo"','class="lamp"','id="connect"','id="dashboard"','href="http://127.0.0.1:4748/"','data-language'])assert.ok(html.includes(selector),selector);
-  assert.ok(html.includes([launch.command,...launch.args,'open'].join(' ')));
+  if (url.hostname==='opensiraj.com') {
+    const page=await fetch(url,{headers:{accept:'text/html'}});
+    assert.equal(page.status,200);
+    const html=await page.text();
+    const policy=page.headers.get('content-security-policy');
+    assert.match(policy,/font-src 'self'/);
+    const nonce=policy.match(/script-src 'nonce-([^']+)'/)[1];
+    assert.ok(html.includes('<style nonce="'+nonce+'">'));
+    assert.ok(html.includes('<script nonce="'+nonce+'">'));
+    for(const asset of ['archivo.woff2','alexandria-arabic.woff2'])assert.ok(html.includes('/fonts/'+asset));
+    for(const selector of ['class="logo"','class="lamp"','id="connect"','id="dashboard"','href="http://127.0.0.1:4748/"','data-language'])assert.ok(html.includes(selector),selector);
+    assert.ok(html.includes([launch.command,...launch.args,'open'].join(' ')));
+  }
   await client.connect(new StreamableHTTPClientTransport(url));
   assert.equal(client.getServerVersion().title,'OpenSiraj MCP');
   assert.deepEqual((await client.listTools()).tools.map(t=>t.name),['search','execute']);
