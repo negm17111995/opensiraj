@@ -49,6 +49,7 @@ export default {
     if(['GET','HEAD'].includes(request.method) && !request.headers.get('accept')?.includes('text/event-stream')){
       const nonce=crypto.randomUUID();
       return new Response(request.method==='HEAD'?null:landing(nonce,available),{headers:{...headers,
+        'cache-control':'no-store, no-transform',
         'content-type':'text/html; charset=utf-8',
         'content-security-policy':"default-src 'none'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
       }});
