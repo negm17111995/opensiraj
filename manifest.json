@@ -10,7 +10,7 @@
     "url": "https://opensiraj.com"
   },
   "homepage": "https://opensiraj.com/mcp",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "server": {
     "type": "node",
     "entry_point": "src/main.js",

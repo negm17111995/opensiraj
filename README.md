@@ -2,7 +2,13 @@
 
 Connect your agent to OpenSiraj tools. The first tool, **Kashaf**, lets you find businesses by activity and place, check the source of a contact and export a shortlist. Use the local web interface, JavaScript SDK, terminal or an MCP client. [دليل الاستخدام بالعربية](README.ar.md)
 
-OpenSiraj MCP is proprietary. This private workspace contains the desktop client and the hosted Worker. Live searches use the separately distributed proprietary Kashaf Engine. Search processing and storage run on your computer. You can build and test this client without the engine.
+The MCP server, desktop UI, CLI, SDK, installer, exports, examples and tests are open source under MIT. Live searches use the separately distributed proprietary Kashaf Engine. Search processing and storage run on your computer. You can build and test this client without the engine.
+
+| Open source | Proprietary Kashaf Engine |
+|---|---|
+| Code Mode tools, MCP transports, agent integration | Search, source selection and ranking |
+| CLI, local UI, JavaScript SDK, installer and updater | Extraction, merging, matching and deduplication |
+| CSV and JSON export, examples, docs and tests | Decision-maker identification, contact checks, lead scoring and advanced activity rules |
 
 ## Connect your agent
 
@@ -24,7 +30,7 @@ Try asking your agent to preview dental clinics in Alexandria, Egypt. Confirm th
 
 ## Desktop interface
 
-Download a [platform ZIP](https://github.com/negm17111995/opensiraj/releases/tag/v0.3.0) or clone this repository.
+Download the [universal client ZIP](https://github.com/negm17111995/opensiraj/releases/download/v0.3.0/opensiraj-0.3.0.zip) or clone this repository.
 
 Install Node.js 22.13+ or 24. Extract the ZIP if applicable and open a terminal in the folder containing package.json.
 
@@ -49,7 +55,7 @@ The installer fetches the pinned engine from OpenSiraj’s GitHub release when a
 
 ## Cloudflare Code Mode
 
-The default client offers two tools. Call `search` with an empty object for the full catalog or a query such as `{"query":"leads"}`. Call `execute` with a code string, for example
+The default client offers two tools. To see the current OpenSiraj tool catalog, call `execute` with `async () => codemode.list_tools({})`. Call `search` with an empty object for the full catalog or a query such as `{"query":"leads"}`. Call `execute` with a code string, for example
 
 ```js
 async () => codemode.preview_search({trades:["عيادات أسنان"],places:["Alexandria, Egypt"]})
@@ -110,6 +116,6 @@ console.log(await client.preview({trades:['dental clinics'],places:['Cairo']}));
 - Data stays in the per-user Kashaf application data folder by default. KASHAF_DATA selects a separate directory. KASHAF_HOME controls the installation directory. Never publish profiles, searches, exports or the database.
 - Location and business data may include [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and [Overture Maps](https://docs.overturemaps.org/guides/places/). Review each provider's attribution and reuse conditions before distributing any results. The two fonts in ui/fonts have separate OFL licenses.
 
-## Private development
+## Contribute
 
-Use `npm ci --ignore-scripts` and `npm test`. Run the HTTP endpoint locally with `npx wrangler dev --local` and open the printed local URL with the path `/mcp`. The deployment config is scoped to the two exact HTTPS paths `/mcp` and `/mcp/` on the project domain. The client tests exercise an MCP connection with a local simulation, without searching the web. Keep the source repository private. Never publish this workspace or attach source archives to a public release. Use fictional data in issues and fixtures.
+Use `npm ci --ignore-scripts` and `npm test`. Run the HTTP endpoint locally with `npx wrangler dev --local` and open the printed local URL with the path `/mcp`. The deployment config is scoped to the two exact HTTPS paths `/mcp` and `/mcp/` on the project domain. The client tests exercise an MCP connection with a local simulation, without searching the web. Contributions to the open client and its integrations are welcome. Keep local data and engine archives out of commits. Use fictional data in issues and fixtures.

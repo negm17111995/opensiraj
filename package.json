@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "description": "OpenSiraj MCP for desktop and HTTP. Includes Kashaf for business research.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "homepage": "https://opensiraj.com/mcp",
   "bin": {
     "opensiraj": "./src/main.js"
@@ -38,6 +38,5 @@
     "type": "git",
     "url": "git+https://github.com/negm17111995/opensiraj.git"
   },
-  "bundleDependencies": true,
-  "private": true
+  "bundleDependencies": true
 }

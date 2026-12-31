@@ -9,12 +9,20 @@ import {landing} from './landing.js';
 // There is no native client on the edge. Give the interpreter only the setup provider.
 const actions=catalog(null);
 const executor=executorFor(actions,true);
-const providers=[{name:'codemode',fns:{setup_guide:actions.setup_guide.execute,list_tools:actions.list_tools.execute}}];
+const privateGuide={
+  state:'desktop_access_required',
+  requires:'OpenSiraj MCP desktop client must already be installed on the user’s machine. Public downloads are disabled.',
+  localMcp:{mcpServers:{opensiraj:{command:'opensiraj',args:[]}}},
+  install:{command:'opensiraj',args:['install']},
+  approval:'Use an existing trusted installation only. Never obtain a similarly named package from a registry. Confirm local execution and external searches first.'
+};
+const providersFor=available=>[{name:'codemode',fns:{setup_guide:available?actions.setup_guide.execute:async()=>privateGuide,list_tools:actions.list_tools.execute}}];
 const instructions='OpenSiraj MCP. Use search to discover available tools and their actions. Kashaf is the business research tool. For installation call execute with async () => codemode.setup_guide({}). Native actions return an explicit local execution request. If the host can run local processes, get user approval and execute the supplied fixed command on their desktop with the code as stdin. Otherwise provide the local MCP configuration. Never treat a plan as completed work. '+guidance;
 const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'};
 
-function server(){
-  const mcp=new McpServer({name:'opensiraj-mcp',title:'OpenSiraj MCP',version},{instructions});
+function server(available){
+  const providers=providersFor(available);
+  const mcp=new McpServer({name:'opensiraj-mcp',title:'OpenSiraj MCP',version},{instructions:available?instructions:instructions+' Public client downloads are currently closed. Only run local commands from an existing trusted OpenSiraj installation. Never install a package by name from a registry.'});
   const add=(name,description,inputSchema,handle)=>{
     mcp.registerTool(name,{description,inputSchema,annotations:{readOnlyHint:name==='search',destructiveHint:false,openWorldHint:false}},async args=>{
       try {
@@ -32,21 +40,22 @@ function server(){
 }
 
 export default {
-  async fetch(request){
+  async fetch(request,env){
+    const available=env.DESKTOP_DISTRIBUTION==='public';
     const url=new URL(request.url);
     if(!['/mcp','/mcp/'].includes(url.pathname))return new Response(null,{status:404});
     const origin=request.headers.get('origin');
     if(origin!==null && origin!==url.origin)return new Response('Origin denied',{status:403,headers});
     if(['GET','HEAD'].includes(request.method) && !request.headers.get('accept')?.includes('text/event-stream')){
       const nonce=crypto.randomUUID();
-      return new Response(request.method==='HEAD'?null:landing(nonce),{headers:{...headers,
+      return new Response(request.method==='HEAD'?null:landing(nonce,available),{headers:{...headers,
         'content-type':'text/html; charset=utf-8',
         'content-security-policy':"default-src 'none'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
       }});
     }
     if(request.method!=='POST')return new Response(null,{status:405,headers:{...headers,allow:'POST'}});
     if(Number(request.headers.get('content-length'))>32768)return new Response(null,{status:413,headers});
-    const mcp=server();
+    const mcp=server(available);
     const transport=new WebStandardStreamableHTTPServerTransport({
       sessionIdGenerator:undefined,enableJsonResponse:true,maxRequestBodySize:32768
     });

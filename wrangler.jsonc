@@ -31,5 +31,8 @@
       ],
       "fallthrough": true
     }
-  ]
+  ],
+  "vars": {
+    "DESKTOP_DISTRIBUTION": "public"
+  }
 }

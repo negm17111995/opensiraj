@@ -91,6 +91,7 @@ export function executorFor(actions,remote=false){
         const setup=await fns.setup_guide({});
         return {result:{
           state:'local_execution_required',executed:false,steps,
+          ...(setup.state?{availability:setup.state}:{}),
           instruction:'Run on the user’s computer only with approval. Send stdin as plain text to the fixed process below. Never interpolate input into a shell command. If local execution is unavailable, add localMcp on the desktop. Do not report leads from this plan.',
           process:{...setup.install,args:[...setup.install.args.slice(0,-1),'run'],stdin:code},
           localMcp:setup.localMcp,requires:setup.requires,approval:setup.approval

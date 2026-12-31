@@ -1,7 +1,7 @@
 import {launch,version,download,setupGuide} from '../src/catalog.js';
 import logo from '../ui/favicon.svg';
 
-export function landing(nonce){
+export function landing(nonce,available){
   const vscode='vscode:mcp/install?'+encodeURIComponent(JSON.stringify({name:'opensiraj',...launch}));
   const cursor='cursor://anysphere.cursor-deeplink/mcp/install?name=opensiraj&config='+encodeURIComponent(btoa(JSON.stringify(launch)));
   const bundle=new URL('opensiraj-'+version+'.mcpb',download).href;
@@ -30,15 +30,16 @@ details{margin-top:17px}summary{cursor:pointer;font-size:15px}pre{white-space:pr
 footer{border-top:1px solid #d4d2ce;border-bottom:0;color:#514f4b;flex-wrap:wrap}html[dir=rtl] :is(h1,h2,.brand){letter-spacing:0}
 @media(max-width:510px){nav{gap:5px}header{min-height:70px}code{font-size:12px}.line{padding-inline:10px 6px;gap:5px}.links>*{width:100%;text-align:center}.line button{padding:12px;font-size:14px}.brand{font-size:17px}}
 </style>
-<header><div class="brand" dir="ltr">${logo}OpenSiraj</div><nav><button id="language" lang="ar">العربية</button><a href="${repo}">GitHub ↗</a></nav></header>
+<header><div class="brand" dir="ltr">${logo}OpenSiraj</div><nav><button id="language" lang="ar">العربية</button>${available?'<a href="'+repo+'">GitHub ↗</a>':''}</nav></header>
 <main>
 <small>CLOUDFLARE CODE MODE · v${version}</small>
 <h1 dir="ltr">OpenSiraj <span>MCP</span></h1>
 <p data-ar="ابدأ بأداة كشّاف. اطلب من مساعدك العثور على شركات، ومراجعة مصادر بيانات أصحاب القرار، وتصدير النتائج إلى CSV أو JSON.">Start with Kashaf. Ask your agent to find businesses, check the evidence behind decision makers and export a shortlist to CSV or JSON.</p>
 <div class="line"><code>https://opensiraj.com/mcp</code><button data-copy="url" data-ar="نسخ الرابط">Copy URL</button></div>
-<p data-ar="أضف الرابط إلى مساعدك لاكتشاف الأدوات. لتنفيذ البحث، يحتاج المساعد إذنك بتشغيل أمر على جهازك أو اتصالًا محليًا من الخيارات أدناه.">Add the URL to discover tools. To run a search, your agent needs permission to run a local command or a desktop connection below.</p>
+${available?`<p data-ar="أضف الرابط إلى مساعدك لاكتشاف الأدوات. لتنفيذ البحث، يحتاج المساعد إذنك بتشغيل أمر على جهازك أو اتصالًا محليًا من الخيارات أدناه.">Add the URL to discover tools. To run a search, your agent needs permission to run a local command or a desktop connection below.</p>
+`:`<p data-ar="أضف الرابط إلى مساعدك لاكتشاف أدوات OpenSiraj. البحث يحتاج نسخة محلية من كشّاف. التحميل العام مغلق حاليًا.">Add the URL to your agent to explore OpenSiraj tools. Business searches require the local client. Public downloads are closed.</p>`}
 </main>
-<section>
+${available?`<section>
 <h2 data-ar="وصّل OpenSiraj بجهازك">Connect your desktop</h2>
 <p data-ar="بعد موافقتك، يجهز كشاف المحرك المغلق ومتصفحًا عند الحاجة مع أول طلب محلي. يستخدم البحث اتصالك بالإنترنت للتواصل مع خدمات الخرائط والأدلة ومواقع الشركات.">After you approve, the first local action installs the proprietary engine and a browser if needed. Searches use your internet connection to reach map services, directories and business websites.</p>
 <div class="links"><a href="${vscode}">VS Code ↗</a><a href="${cursor}">Cursor ↗</a><a href="${bundle}">Claude Desktop ↓</a><button data-copy="config" data-ar="نسخ إعدادات MCP">Copy MCP config</button></div>
@@ -51,6 +52,17 @@ footer{border-top:1px solid #d4d2ce;border-bottom:0;color:#514f4b;flex-wrap:wrap
 <p data-ar="عاين عيادات الأسنان في الإسكندرية بمصر واعرض عليّ المنطقة قبل البحث. بعد موافقتي ابحث عن خمسة أصحاب قرار في حدود ٢٠ ميجابايت، واعرض دليل كل اسم.">Preview dental clinics in Alexandria, Egypt. Show me the area first. After I confirm, look for five decision makers within 20 MB and show the source for each name.</p>
 </section>
 <footer><a href="${repo}/releases/tag/v${version}" data-ar="تحميلات الإصدار ↗">Release downloads ↗</a><a href="${repo}#readme" data-ar="التوثيق والخصوصية ↗">Documentation and privacy ↗</a></footer>
+`:`
+<section>
+<h2 data-ar="أدوات OpenSiraj">OpenSiraj tools</h2>
+<p data-ar="كشّاف يبحث عن الشركات حسب النشاط والمنطقة، ويعرض مصادر بيانات التواصل، ويصدّر النتائج بصيغتي CSV وJSON.">Kashaf finds businesses by activity and place, shows contact evidence and exports results in CSV and JSON.</p>
+</section>
+<section>
+<h2 data-ar="جرّب الاتصال">Test your connection</h2>
+<p data-ar="اطلب من المساعد عرض أدوات OpenSiraj والإجراءات المتاحة في كشّاف.">Ask your agent to list OpenSiraj tools and show what Kashaf can do.</p>
+<pre>async () =&gt; codemode.list_tools({})</pre>
+</section>
+<footer><span>OpenSiraj MCP</span><span>v${version}</span></footer>`}
 <script nonce="${nonce}">
 const lang=document.querySelector('#language');
 document.querySelectorAll('[data-ar]').forEach(el=>el.dataset.en=el.textContent);
