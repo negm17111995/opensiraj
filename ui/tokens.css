@@ -1,0 +1,48 @@
+/* Open Siraj theme. The one source for colour, type, space and motion.
+   Black and white are the brand. Status colours carry meaning, never decoration. */
+@font-face { font-family: "Archivo Open"; src: url("/fonts/archivo.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@font-face { font-family: "Alexandria Open"; src: url("/fonts/alexandria-arabic.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FEFC; }
+:root {
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+
+  --text-sm: 0.9375rem; --text-md: 1.0625rem; --text-lead: clamp(1.125rem, 0.5vw + 1rem, 1.5rem);
+  --text-row: clamp(1.375rem, 1.7vw + 0.75rem, 2.125rem);
+  --text-section: clamp(2.25rem, 4.4vw + 0.75rem, 4.75rem);
+  --text-display: clamp(2.375rem, 6vw, 6.25rem);
+  --text-verb: clamp(3rem, 11.4vw, 10.5rem);
+
+  /* Closed is narrow. Open is wide. */
+  --open: 125%; --rest: 100%; --closed: 62%;
+  --weight-text: 400; --weight-strong: 700; --weight-display: 900;
+  --tracking-display: -0.02em; --leading-display: 0.96;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --dur-light: 700ms;
+
+  --container: 1440px; --gutter: 64px; --gap-columns: 48px; --section-gap: 168px;
+  --z-base: 1; --z-raised: 10; --z-tooltip: 600;
+
+  /* Round is something you touch. Square is something you read. */
+  --radius-touch: 999px; --radius-read: 0;
+
+  --color-white: oklch(100% 0 0); --color-black: oklch(0% 0 0);
+  --grey-96: oklch(96% 0 0); --grey-86: oklch(86% 0 0); --grey-84: oklch(84% 0 0); --grey-70: oklch(70% 0 0);
+  --grey-48: oklch(48% 0 0); --grey-34: oklch(34% 0 0); --grey-32: oklch(32% 0 0); --grey-18: oklch(18% 0 0);
+  --color-ok: oklch(50% 0.12 153); --color-warn: oklch(52% 0.11 70); --color-danger: oklch(52% 0.19 25);
+
+  --font-display: "Archivo Open", "Alexandria Open", "Arial Black", "Geeza Pro", sans-serif;
+  --font-body: "Archivo Open", "Alexandria Open", "Helvetica Neue", "Geeza Pro", sans-serif;
+}
+:root, .day {
+  --color-paper: var(--color-white); --color-ink: var(--color-black);
+  --color-ink-2: var(--grey-32); --color-muted: var(--grey-48); --color-rule: var(--grey-86); --color-paper-2: var(--grey-96);
+  --color-accent: var(--color-black); --color-accent-ink: var(--color-white); --color-focus: var(--color-black);
+}
+.night {
+  --color-paper: var(--color-black); --color-ink: var(--color-white);
+  --color-ink-2: var(--grey-84); --color-muted: var(--grey-70); --color-rule: var(--grey-34); --color-paper-2: var(--grey-18);
+  --color-accent: var(--color-white); --color-accent-ink: var(--color-black); --color-focus: var(--color-white);
+}
+:root:lang(ar) { --tracking-display: 0; --leading-display: 1.22; --text-display: clamp(2.5rem, 6.9vw, 7rem); --text-verb: clamp(2.75rem, 9vw, 8.5rem); --text-section: clamp(2rem, 3.8vw + 0.75rem, 4.25rem); }
+@media (max-width: 60rem) { :root { --gutter: 24px; --gap-columns: 32px; --section-gap: 112px; } }
+@media (max-width: 40rem) { :root { --gutter: 16px; --gap-columns: 24px; --section-gap: 88px; } }

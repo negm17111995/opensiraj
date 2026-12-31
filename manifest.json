@@ -1,0 +1,24 @@
+{
+  "manifest_version": "0.3",
+  "name": "opensiraj-kashaf",
+  "display_name": "Kashaf by OpenSiraj",
+  "version": "0.3.0",
+  "description": "Find local businesses, inspect contact evidence and export shortlists using Code Mode.",
+  "long_description": "On first native action, downloads the matching proprietary Kashaf Engine and, if needed, Chromium. Online searches use this computer and its internet connection to reach external map services, registries and company websites. Local storage uses PostgreSQL. Confirm the area and budget before starting a search.",
+  "author": { "name": "OpenSiraj", "url": "https://opensiraj.com" },
+  "homepage": "https://opensiraj.com/mcp",
+  "license": "MIT",
+  "server": {
+    "type": "node",
+    "entry_point": "src/main.js",
+    "mcp_config": { "command": "node", "args": ["${__dirname}/src/main.js"] }
+  },
+  "tools": [
+    {"name": "search", "description": "Discover Kashaf actions and input fields."},
+    {"name": "execute", "description": "Run bounded Code Mode calls on the local Kashaf Engine."}
+  ],
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": { "node": ">=22.13.0" }
+  }
+}

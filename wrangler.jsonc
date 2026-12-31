@@ -1,0 +1,35 @@
+{
+  "name": "opensiraj-mcp",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-05-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "limits": {
+    "cpu_ms": 25
+  },
+  "routes": [
+    {
+      "pattern": "https://opensiraj.com/mcp",
+      "zone_name": "opensiraj.com"
+    },
+    {
+      "pattern": "https://opensiraj.com/mcp/",
+      "zone_name": "opensiraj.com"
+    }
+  ],
+  "rules": [
+    {
+      "type": "Text",
+      "globs": [
+        "**/*.svg"
+      ],
+      "fallthrough": true
+    }
+  ]
+}

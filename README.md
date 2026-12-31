@@ -1,0 +1,114 @@
+# Kashaf by OpenSiraj
+
+Find businesses by activity and place, inspect the sources behind a contact, then export a shortlist. Use the local web interface, JavaScript SDK, terminal or an MCP client. [دليل الاستخدام بالعربية](README.ar.md)
+
+The MCP server, UI, CLI, SDK, installer and export helpers are open source under the MIT license. Live searches use the separately distributed proprietary Kashaf Engine. Search processing and storage run on your computer. You can build and test this client without the engine.
+
+## Connect your agent
+
+Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor install links, the [Claude Desktop bundle](https://github.com/negm17111995/opensiraj/releases/download/v0.3.0/opensiraj-0.3.0.mcpb) and a copyable configuration. Choose one connection.
+
+| Connection | How it runs |
+|---|---|
+| Local MCP over stdio | Paste [this MCP configuration](examples/mcp.json) in your desktop host. It launches the pinned client through npx. The first native action installs the matching engine automatically. |
+| Desktop bundle | Open the .mcpb file in a compatible host and review its permissions. The bundle includes the client and its JavaScript dependencies. The host must provide a compatible Node runtime. |
+| Remote MCP over Streamable HTTP | Add `https://opensiraj.com/mcp`. Discover actions and prepare a local command. An agent with approved local execution can run it on your computer. A cloud-only client cannot install software or search your desktop by URL alone. |
+
+For npx, use Node.js 22.13+ with npm. The first native action can take a few minutes. If the host times out during a large download, run setup in a terminal first.
+
+```sh
+npx --yes --ignore-scripts https://github.com/negm17111995/opensiraj/releases/download/v0.3.0/opensiraj-0.3.0.tgz install
+```
+
+Try asking your agent to preview dental clinics in Alexandria, Egypt. Confirm the area, then ask for five named contacts within 20 MB and review the evidence for each contact.
+
+## Desktop interface
+
+Download a [platform ZIP](https://github.com/negm17111995/opensiraj/releases/tag/v0.3.0) or clone this repository.
+
+Install Node.js 22.13+ or 24. Extract the ZIP if applicable and open a terminal in the folder containing package.json.
+
+```sh
+npm run setup
+npm start
+```
+
+Setup installs the pinned dependencies and checks the matching engine archive against the SHA-256 digest in this client. When no supported Chrome or Chromium installation is found, setup installs a browser using Playwright. Linux also needs the browser's shared libraries. Use a normal user account. The engine includes PostgreSQL 18 and creates its own local database.
+
+| Desktop | Release |
+|---|---|
+| Apple silicon Mac | darwin-arm64 |
+| Intel Mac | darwin-x64 |
+| Windows x64 | win32-x64 |
+| Linux x64 | linux-x64 |
+| Linux ARM64 | linux-arm64 |
+
+These are build targets. Hardware testing varies by release. macOS and Windows may require trust approval for unsigned builds. Mobile devices and 32-bit systems are unsupported. No hosted endpoint or OpenSiraj account is required.
+
+The installer fetches the pinned engine from OpenSiraj’s GitHub release when a local bundle is unavailable. For an offline engine source, place the matching **engine archive** in a local `engines/` directory or set `KASHAF_BUNDLE_DIR` to the folder containing it. Keep the archive out of commits. For a managed mirror, set `KASHAF_RELEASE_URL` to the HTTPS directory with the matching release assets. A local binary can be selected with `KASHAF_ENGINE`. Run `npm run setup` from a fresh version to upgrade. Existing engine versions remain in separate directories. Close older sessions first. Back up the data folder while the engine is stopped.
+
+## Cloudflare Code Mode
+
+The default client offers two tools. Call `search` with an empty object for the full catalog or a query such as `{"query":"leads"}`. Call `execute` with a code string, for example
+
+```js
+async () => codemode.preview_search({trades:["عيادات أسنان"],places:["Alexandria, Egypt"]})
+```
+
+After approval you can combine starting a search and checking its progress.
+
+```js
+async () => {
+  const job = await codemode.search_businesses({trades:["dentist"], places:["Cairo"], limit:5, megabytes:20});
+  return await codemode.get_search_status({id:job.id});
+}
+```
+
+The [Cloudflare Code Mode library](https://developers.cloudflare.com/agents/tools/codemode/api-reference/) uses a restricted executor here. It accepts up to five calls and one state change per request. Use literal arguments, awaited const declarations, an optional order ID reference and a final return. Imports, arbitrary JavaScript, system commands and direct network requests are unavailable in this executor. Reduce the page size if a large response gets truncated.
+
+The hosted Worker processes the submitted code and arguments. It can return setup instructions immediately with `async () => codemode.setup_guide({})`. Native operations return `local_execution_required` with the planned actions, a fixed process and its plain-text stdin. Run only after reviewing the steps and approving installation. Pass the code directly to stdin, never interpolate it into a shell command. The local client validates the program again and runs the engine. A plan alone contains no search results. The Worker has no database or engine binding. Use local stdio to keep requests off the hosted endpoint.
+
+For compatibility, launching `node src/server.js` directly also lists the individual actions.
+
+| Tools | Purpose |
+|---|---|
+| preview_search | Resolve translations, activity and location locally |
+| search_businesses | Start an order and return its ID |
+| get_search_status, stop_search, resume_search | Check progress or pause and continue |
+| get_leads, find_decision_makers | Page through results and named contacts |
+| get_lead_evidence | Inspect the evidence for one company ID |
+| export_leads | Return a page of JSON or CSV inline |
+
+The default target is 25 named contacts with email on a domain that accepts mail. Allow phone contacts with `phone_ok`. Domain checks cannot prove that an individual mailbox exists. Candidate names drawn only from signage, page order or email text require review. In-flight requests can take usage above the chosen budget. A stopped source may need time before a search can continue.
+
+## Terminal and SDK
+
+```sh
+node src/cli.js doctor
+node src/cli.js preview --trade "عيادات الأسنان" --in Cairo
+node src/cli.js search --trade dentist --in Alexandria --limit 5 --mb 20 --phone
+node src/cli.js status 1
+node src/cli.js leads 1 --grades full,ready,call
+node src/cli.js export 1 --format csv --out contacts.csv
+node src/cli.js export 1 --format json --out contacts.json
+node examples/client.mjs
+```
+
+Replace 1 with the order ID returned by search. Export defaults to full and ready. To review weaker matches add `--grades full,ready,call,no_name,phone_only`. The SDK exposes the same operations and can work with a running engine.
+
+```js
+import { local } from './src/sdk.js';
+const client = await local();
+console.log(await client.preview({trades:['dental clinics'],places:['Cairo']}));
+```
+
+## Data and privacy
+
+- Business queries, map areas, IP addresses and requests may reach external mapping services, public registers, DNS providers, company websites and web archives. Use sources only as permitted. Data accuracy and availability vary.
+- The local service binds to 127.0.0.1 on port 4748. Set KASHAF_PORT for another local port. Use a trusted machine. Tools return results to your MCP host, which may send them to its model provider. Review the host's settings before sharing contacts.
+- Data stays in the per-user Kashaf application data folder by default. KASHAF_DATA selects a separate directory. KASHAF_HOME controls the installation directory. Never publish profiles, searches, exports or the database.
+- Location and business data may include [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and [Overture Maps](https://docs.overturemaps.org/guides/places/). Review each provider's attribution and reuse conditions before distributing any results. The two fonts in ui/fonts have separate OFL licenses.
+
+## Contribute
+
+Use `npm ci --ignore-scripts` and `npm test`. Run the HTTP endpoint locally with `npx wrangler dev --local` and open the printed local URL with the path `/mcp`. The deployment config is scoped to the two exact HTTPS paths `/mcp` and `/mcp/` on the project domain. The client tests exercise an MCP connection with a local simulation, without searching the web. Contributions to the tools, accessibility, translations, adapters, examples and tests are welcome. Use fictional data in issues and fixtures.

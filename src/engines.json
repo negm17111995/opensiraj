@@ -1,0 +1,31 @@
+{
+  "version": "0.3.0",
+  "assets": {
+    "darwin-arm64": {
+      "name": "kashaf-engine-0.3.0-darwin-arm64.tgz",
+      "sha256": "f6b030e1235a1de83f414cd97a2db21f938cfb7080a890ed3ee3a1ce73fb5115",
+      "size": 13660313
+    },
+    "darwin-x64": {
+      "name": "kashaf-engine-0.3.0-darwin-x64.tgz",
+      "sha256": "793ff12b7e62d197664e05858505e48f3707997897de0fae1919e4b36244d1c7",
+      "size": 63987537
+    },
+    "linux-arm64": {
+      "name": "kashaf-engine-0.3.0-linux-arm64.tgz",
+      "sha256": "13c410a4364b3bef5ccf88c5108667ef36652048bc32b974197cabf28740960e",
+      "size": 56724541
+    },
+    "linux-x64": {
+      "name": "kashaf-engine-0.3.0-linux-x64.tgz",
+      "sha256": "946d4932f862bf86708a44494ea63d42b28239528980289c6b6147188d3bf3a0",
+      "size": 57850362
+    },
+    "win32-x64": {
+      "name": "kashaf-engine-0.3.0-win32-x64.tgz",
+      "sha256": "ccb4fc50788973ab3fdf8f38528ab8ae4d880e5ee3880b500e28b787d3e21b0a",
+      "size": 51007890
+    }
+  },
+  "base": "https://github.com/negm17111995/opensiraj/releases/download/v0.3.0/"
+}

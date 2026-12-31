@@ -1,0 +1,116 @@
+import { parse } from 'acorn';
+import { createBrowserCodeTool } from '@cloudflare/codemode/browser';
+
+export const searchHelp='Discover Kashaf actions, fields and limits. Use an empty query to list all actions, or keywords such as leads or export.';
+export const executeHelp='Run Cloudflare Code Mode using the bounded Kashaf executor. Use async () => { const x = await codemode.get_search_status({id:1}); return x; } or async () => codemode.setup_guide({}). Up to 5 sequential calls. Use JSON values, const and return. Only a search order’s .id may feed a later id. No arbitrary JS, imports, network or filesystem. Use search for schemas.';
+
+function check(ok,reason='Unsupported code. Use an async arrow and named codemode calls.'){
+  if(!ok) throw Error(reason);
+}
+const blocked=new Set(['__proto__','prototype','constructor']);
+function objectLiteral(node,depth=0){
+  check(node && depth<6);
+  if(node.type==='Literal'){
+    check(!node.regex && !node.bigint && (node.value===null ||
+      ['string','boolean'].includes(typeof node.value) || Number.isSafeInteger(node.value)));
+    return node.value;
+  }
+  if(node.type==='ArrayExpression') return node.elements.map(x=>objectLiteral(x,depth+1));
+  check(node.type==='ObjectExpression');
+  const obj=Object.create(null);
+  for(const p of node.properties){
+    check(p.type==='Property' && !p.computed && !p.method && p.kind==='init' && !p.shorthand);
+    const key=p.key.type==='Identifier'?p.key.name:p.key.value;
+    check(typeof key==='string' && !blocked.has(key) && !Object.hasOwn(obj,key));
+    obj[key]=objectLiteral(p.value,depth+1);
+  }
+  return obj;
+}
+
+// Parse the whole request, including later arguments, before allowing any side effects.
+// Only order IDs cross calls. Business text cannot become a subsequent command.
+export function compile(code,actions){
+  check(typeof code==='string' && code.length<=4096,'Code must fit in 4096 characters.');
+  const tree=parse(code,{ecmaVersion:2022,sourceType:'module'});
+  const fn=tree.body[0]?.expression;
+  check(tree.body.length===1 && fn?.type==='ArrowFunctionExpression' && fn.async && !fn.params.length);
+  const items=fn.body.type==='BlockStatement'?fn.body.body:[{type:'ReturnStatement',argument:fn.body}];
+  check(items.length>0 && items.length<=6 && items.at(-1).type==='ReturnStatement','End with return. Use at most five calls.');
+  const vars=new Map(),steps=[];
+  let output;
+  for(const statement of items){
+    const ret=statement.type==='ReturnStatement';
+    let expr=statement.argument,variable;
+    if(!ret){
+      check(statement.type==='VariableDeclaration' && statement.kind==='const' && statement.declarations.length===1);
+      const d=statement.declarations[0];
+      variable=d.id.name;
+      check(d.id.type==='Identifier' && variable!=='codemode' && !blocked.has(variable) && !vars.has(variable));
+      expr=d.init;
+    }
+    if(ret && expr?.type==='Identifier'){
+      check(vars.has(expr.name));
+      output=vars.get(expr.name);
+      continue;
+    }
+    if(expr?.type==='AwaitExpression') expr=expr.argument;
+    else check(ret,'Each const must await a call.');
+    check(expr?.type==='CallExpression' && expr.arguments.length===1 && steps.length<5);
+    const m=expr.callee;
+    check(m.type==='MemberExpression' && !m.computed && m.object.type==='Identifier' && m.object.name==='codemode');
+    const name=m.property.name;
+    check(Object.hasOwn(actions,name),'Unknown Kashaf action.');
+    const params=expr.arguments[0];
+    check(params.type==='ObjectExpression');
+    let orderFrom;
+    const properties=params.properties.map(p=>{
+      if(p.value?.type!=='MemberExpression') return p;
+      const v=p.value;
+      check(p.key.name==='id' && !v.computed && v.object.type==='Identifier' && v.property.name==='id');
+      orderFrom=vars.get(v.object.name);
+      check(steps[orderFrom]?.name==='search_businesses','Only a search result can supply the order ID.');
+      return {...p,value:{type:'Literal',value:1}};
+    });
+    const args=actions[name].schema.parse(objectLiteral({...params,properties}));
+    if(orderFrom!==undefined)delete args.id;
+    if(variable)vars.set(variable,steps.length);
+    if(ret)output=steps.length;
+    steps.push({name,args,orderFrom});
+  }
+  check(output!==undefined);
+  check(steps.filter(s=>actions[s.name].mode!=='read').length<=1,'Only one search, pause or resume is allowed per execution.');
+  return {steps,output};
+}
+
+export function executorFor(actions,remote=false){
+  return {async execute(code,providers){
+    try {
+      const {steps,output}=compile(code,actions);
+      const fns=providers.find(p=>p.name==='codemode').fns;
+      if(remote && steps.some(s=>s.name!=='setup_guide')){
+        const setup=await fns.setup_guide({});
+        return {result:{
+          state:'local_execution_required',executed:false,steps,
+          instruction:'Run on the user’s computer only with approval. Send stdin as plain text to the fixed process below. Never interpolate input into a shell command. If local execution is unavailable, add localMcp on the desktop. Do not report leads from this plan.',
+          process:{...setup.install,args:[...setup.install.args.slice(0,-1),'run'],stdin:code},
+          localMcp:setup.localMcp,requires:setup.requires,approval:setup.approval
+        }};
+      }
+      const results=[];
+      for(const {name,args,orderFrom} of steps){
+        if(orderFrom!==undefined)args.id=results[orderFrom].id;
+        results.push(await fns[name](args));
+      }
+      return {result:results[output]};
+    }catch(err){return {result:null,error:err.message.slice(0,500)};}
+  }};
+}
+
+// Cloudflare's portable Code Mode entry point works in Node with a custom Executor.
+export function localCode(actions){
+  const tool=createBrowserCodeTool({tools:actions,executor:executorFor(actions)});
+  return async code=>{
+    check(typeof code==='string' && code.length<=4096);
+    return (await tool.execute({code})).result;
+  };
+}

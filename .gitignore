@@ -1,0 +1,9 @@
+node_modules/
+*.tgz
+.DS_Store
+engines/
+*.app/
+.wrangler/
+.dev.vars*
+.env*
+*.log

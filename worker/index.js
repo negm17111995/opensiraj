@@ -1,0 +1,61 @@
+import {runCode} from '@cloudflare/codemode';
+import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
+import {WebStandardStreamableHTTPServerTransport} from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import {z} from 'zod';
+import {catalog,discover,guidance,version} from '../src/catalog.js';
+import {executorFor,searchHelp,executeHelp} from '../src/code.js';
+import {landing} from './landing.js';
+
+// There is no native client on the edge. Give the interpreter only the setup provider.
+const actions=catalog(null);
+const executor=executorFor(actions,true);
+const providers=[{name:'codemode',fns:{setup_guide:actions.setup_guide.execute}}];
+const instructions='OpenSiraj • Kashaf. Discover actions with search. For installation call execute with async () => codemode.setup_guide({}). Native actions return an explicit local execution request. If the host can run local processes, get user approval and execute the supplied fixed command on their desktop with the code as stdin. Otherwise provide the local MCP configuration. Never treat a plan as completed work. '+guidance;
+const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'};
+
+function server(){
+  const mcp=new McpServer({name:'opensiraj',version},{instructions});
+  const add=(name,description,inputSchema,handle)=>{
+    mcp.registerTool(name,{description,inputSchema,annotations:{readOnlyHint:name==='search',destructiveHint:false,openWorldHint:false}},async args=>{
+      try {
+        const value=await handle(args);
+        return {content:[{type:'text',text:JSON.stringify(value)}]};
+      }catch(e){
+        return {isError:true,content:[{type:'text',text:e.message.slice(0,500)}]};
+      }
+    });
+  };
+  add('search',searchHelp,{query:z.string().max(150).optional()},({query})=>discover(actions,query));
+  add('execute',executeHelp+' This endpoint returns a local handoff for native actions. Confirm installation and run locally to obtain actual results.',
+    {code:z.string().min(1).max(4096)},async({code})=>(await runCode({code,executor,providers})).result);
+  return mcp;
+}
+
+export default {
+  async fetch(request){
+    const url=new URL(request.url);
+    if(!['/mcp','/mcp/'].includes(url.pathname))return new Response(null,{status:404});
+    const origin=request.headers.get('origin');
+    if(origin!==null && origin!==url.origin)return new Response('Origin denied',{status:403,headers});
+    if(['GET','HEAD'].includes(request.method) && !request.headers.get('accept')?.includes('text/event-stream')){
+      const nonce=crypto.randomUUID();
+      return new Response(request.method==='HEAD'?null:landing(nonce),{headers:{...headers,
+        'content-type':'text/html; charset=utf-8',
+        'content-security-policy':"default-src 'none'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+      }});
+    }
+    if(request.method!=='POST')return new Response(null,{status:405,headers:{...headers,allow:'POST'}});
+    if(Number(request.headers.get('content-length'))>32768)return new Response(null,{status:413,headers});
+    const mcp=server();
+    const transport=new WebStandardStreamableHTTPServerTransport({
+      sessionIdGenerator:undefined,enableJsonResponse:true,maxRequestBodySize:32768
+    });
+    try{
+      await mcp.connect(transport);
+      const result=await transport.handleRequest(request);
+      const response=new Response(result.body,result);
+      for(const [name,value] of Object.entries(headers))response.headers.set(name,value);
+      return response;
+    }finally{await mcp.close();}
+  }
+};

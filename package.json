@@ -1,0 +1,42 @@
+{
+  "name": "opensiraj",
+  "version": "0.3.0",
+  "description": "Local business search for MCP clients, a JavaScript SDK and a CLI from OpenSiraj",
+  "type": "module",
+  "license": "MIT",
+  "homepage": "https://opensiraj.com/mcp",
+  "bin": {
+    "opensiraj": "./src/main.js"
+  },
+  "exports": "./src/sdk.js",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "files": [
+    "src",
+    "ui",
+    "LICENSE",
+    "README.md",
+    "README.ar.md",
+    "examples"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "setup": "npm ci --ignore-scripts --no-audit --no-fund && node src/cli.js install",
+    "start": "node src/cli.js open",
+    "mcp": "node src/server.js"
+  },
+  "dependencies": {
+    "@cloudflare/codemode": "0.5.12",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "acorn": "8.19.2",
+    "playwright-core": "1.66.1",
+    "tar": "8.2.3",
+    "zod": "4.6.7"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/negm17111995/opensiraj.git"
+  },
+  "bundleDependencies": true
+}
