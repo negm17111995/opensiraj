@@ -28,6 +28,12 @@ npx --yes --ignore-scripts https://github.com/negm17111995/opensiraj/releases/do
 
 Try asking your agent to preview dental clinics in Alexandria, Egypt. Confirm the area, then ask for five named contacts within 20 MB and review the evidence for each contact.
 
+## View results in the local dashboard
+
+After a local action starts Kashaf, choose **Open dashboard** at [the bottom of the connection page](https://opensiraj.com/mcp#dashboard). The default is `http://127.0.0.1:4748/`. If you set `KASHAF_PORT`, use that port instead. Open the dashboard on the computer running Kashaf.
+
+In Claude Code or another agent with local command access, ask it to open Kashaf on your computer. The agent can use the `open` command from `codemode.setup_guide({})` after you approve. You can also copy the command from the connection page and run it in a terminal. The dashboard runs in your browser.
+
 ## Desktop interface
 
 Download the [universal client ZIP](https://github.com/negm17111995/opensiraj/releases/download/v0.3.0/opensiraj-0.3.0.zip) or clone this repository.
@@ -118,4 +124,4 @@ console.log(await client.preview({trades:['dental clinics'],places:['Cairo']}));
 
 ## Contribute
 
-Use `npm ci --ignore-scripts` and `npm test`. Run the HTTP endpoint locally with `npx wrangler dev --local` and open the printed local URL with the path `/mcp`. With the local Worker running, use `node tests/http.mjs http://127.0.0.1:8787/mcp` to test discovery and handoff without launching a search. The deployment config is scoped to the two exact HTTPS paths `/mcp` and `/mcp/` on the project domain. The client tests exercise an MCP connection with a local simulation, without searching the web. Contributions to the open client and its integrations are welcome. Keep local data and engine archives out of commits. Use fictional data in issues and fixtures.
+Use `npm ci --ignore-scripts` and `npm test`. Run the HTTP endpoint locally with `npx wrangler dev --local --assets ui` and open the printed local URL with the path `/mcp`. With the local Worker running, use `node tests/http.mjs http://127.0.0.1:8787/mcp` to test discovery and handoff without launching a search. The deployment config is scoped to the two exact HTTPS paths `/mcp` and `/mcp/` on the project domain. The client tests exercise an MCP connection with a local simulation, without searching the web. Contributions to the open client and its integrations are welcome. Keep local data and engine archives out of commits. Use fictional data in issues and fixtures.

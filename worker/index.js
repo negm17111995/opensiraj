@@ -17,7 +17,7 @@ const privateGuide={
   approval:'Use an existing trusted installation only. Never obtain a similarly named package from a registry. Confirm local execution and external searches first.'
 };
 const providersFor=available=>[{name:'codemode',fns:{setup_guide:available?actions.setup_guide.execute:async()=>privateGuide,list_tools:actions.list_tools.execute}}];
-const instructions='OpenSiraj MCP. Use search to discover available tools and their actions. Kashaf is the business research tool. For installation call execute with async () => codemode.setup_guide({}). Native actions return an explicit local execution request. If the host can run local processes, get user approval and execute the supplied fixed command on their desktop with the code as stdin. Otherwise provide the local MCP configuration. Never treat a plan as completed work. '+guidance;
+const instructions='OpenSiraj MCP. Use search to discover available tools and their actions. Kashaf is the business research tool. When the user wants to see results, provide the running local dashboard link (default http://127.0.0.1:4748/ unless KASHAF_PORT is set). With approval and local process access, use the open command returned by setup_guide to start or reopen it. Do not claim the dashboard is open without local confirmation. For installation call execute with async () => codemode.setup_guide({}). Native actions return an explicit local execution request. If the host can run local processes, get user approval and execute the supplied fixed command on their desktop with the code as stdin. Otherwise provide the local MCP configuration. Never treat a plan as completed work. '+guidance;
 const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'};
 
 function server(available){
@@ -51,7 +51,7 @@ export default {
       return new Response(request.method==='HEAD'?null:landing(nonce,available),{headers:{...headers,
         'cache-control':'no-store, no-transform',
         'content-type':'text/html; charset=utf-8',
-        'content-security-policy':"default-src 'none'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
+        'content-security-policy':"default-src 'none'; font-src 'self'; img-src 'self'; style-src 'nonce-"+nonce+"'; script-src 'nonce-"+nonce+"'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
       }});
     }
     if(request.method!=='POST')return new Response(null,{status:405,headers:{...headers,allow:'POST'}});

@@ -27,7 +27,8 @@
     {
       "type": "Text",
       "globs": [
-        "**/*.svg"
+        "**/*.svg",
+        "**/*.css"
       ],
       "fallthrough": true
     }
