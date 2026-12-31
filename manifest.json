@@ -2,9 +2,9 @@
   "manifest_version": "0.3",
   "name": "opensiraj-mcp",
   "display_name": "OpenSiraj MCP",
-  "version": "0.3.0",
-  "description": "Connect your agent to OpenSiraj tools. Start with Kashaf for business search and contact evidence.",
-  "long_description": "On first native action, downloads the matching proprietary Kashaf Engine and, if needed, Chromium. Online searches use this computer and its internet connection to reach external map services, registries and company websites. Local storage uses PostgreSQL. Confirm the area and budget before starting a search.",
+  "version": "0.4.0",
+  "description": "Connect your agent to OpenSiraj tools. Find businesses with Kashaf and prepare email campaigns with Mersal.",
+  "long_description": "On first use, downloads the selected proprietary engine and, for Kashaf if needed, Chromium. Mersal stores campaigns locally and requires dashboard approval for sending. Online searches use this computer and its internet connection to reach external map services, registries and company websites. Local storage uses PostgreSQL or SQLite. Confirm the area and budget before starting a search.",
   "author": {
     "name": "OpenSiraj",
     "url": "https://opensiraj.com"
@@ -28,7 +28,7 @@
     },
     {
       "name": "execute",
-      "description": "Run bounded Code Mode calls on the local Kashaf Engine."
+      "description": "Run bounded Code Mode calls on local Kashaf and Mersal engines."
     }
   ],
   "compatibility": {

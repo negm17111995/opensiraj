@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {mersal} from './mersal.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -7,7 +8,7 @@ import { catalog, discover, guidance, version } from './catalog.js';
 import { localCode, searchHelp, executeHelp } from './code.js';
 
 const app=new McpServer({name:'opensiraj-mcp',title:'OpenSiraj MCP',version},{instructions:guidance});
-const actions=catalog(await local());
+const actions=catalog(await local(),mersal);
 const run=localCode(actions);
 function tool(name,description,inputSchema,handler,mode='read'){
   app.registerTool(name,{description,inputSchema,annotations:{
@@ -27,7 +28,7 @@ tool('execute',executeHelp,{code:z.string().min(1).max(4096)},x=>run(x.code),'se
 // Preserve existing configurations and clients that call individual tools.
 if(process.argv[1]?.endsWith('server.js') || process.env.KASHAF_CLASSIC==='1'){
   for(const [name,a] of Object.entries(actions)){
-    if(a.tool==='kashaf')tool(name,a.description,a.schema,a.execute,a.mode);
+    if(a.tool!=='opensiraj')tool(name,a.description,a.schema,a.execute,a.mode);
   }
 }
 await app.connect(new StdioServerTransport());

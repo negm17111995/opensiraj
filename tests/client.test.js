@@ -49,7 +49,7 @@ test('MCP handshake, validation and tools against a local test double',async t=>
   t.after(()=>client.close());
   await client.connect(new StdioClientTransport({command:process.execPath,args:[entry],env:{KASHAF_PORT:String(port)}}));
   const tools=await client.listTools();
-  assert.equal(tools.tools.length,11);
+  assert.equal(tools.tools.length,18);
   const call=(name,args)=>client.callTool({name,arguments:args});
   assert.equal((await call('search_businesses',{places:['Egypt'],trades:['dentist'],limit:-4})).isError,true);
   assert.equal(calls.length,0);

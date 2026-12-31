@@ -1,0 +1,89 @@
+// Mersal's local client has no send, approve, credential or cleanup capability.
+import {spawn} from 'node:child_process';
+import {existsSync} from 'node:fs';
+import {readFile,writeFile,mkdir,chmod,rename,rm} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {homedir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {setTimeout as sleep} from 'node:timers/promises';
+import {createHash,randomUUID} from 'node:crypto';
+
+const manifest=JSON.parse(await readFile(new URL('./mersal.json',import.meta.url),'utf8'));
+const platform=process.platform+'-'+process.arch;
+const root=fileURLToPath(new URL('../',import.meta.url));
+const home=()=>resolve(process.env.MERSAL_HOME||join(homedir(),'.opensiraj','mersal'));
+export async function installMersal(){
+  if(process.env.MERSAL_ENGINE)return resolve(process.env.MERSAL_ENGINE);
+  const a=manifest.assets[platform];
+  if(!a)throw Error('Mersal is not packaged for '+platform);
+  const dir=join(home(),'bin'), file=join(dir,a.name);
+  const check=buf=>buf.length===a.size&&createHash('sha256').update(buf).digest('hex')===a.sha256;
+  if(existsSync(file)&&check(await readFile(file)))return file;
+  const source=[process.env.MERSAL_BUNDLE_DIR,join(root,'..','engines'),join(root,'..','exports','engines'),join(root,'engines')].filter(Boolean).map(f=>join(f,a.name)).find(f=>existsSync(f));
+  let data;
+  if(source)data=await readFile(source);
+  else {
+    const res=await fetch(manifest.base+a.name,{signal:AbortSignal.timeout(120000)});
+    if(!res.ok||Number(res.headers.get('content-length'))!==a.size)throw Error('Mersal download failed. Verify the release asset.');
+    data=Buffer.from(await res.arrayBuffer());
+  }
+  if(!check(data))throw Error('Mersal integrity check failed');
+  await mkdir(dir,{recursive:true,mode:0o700});
+  const tmp=file+'.'+randomUUID();
+  try {
+    await writeFile(tmp,data,{flag:'wx',mode:0o700});
+    await chmod(tmp,0o700);await rename(tmp,file);
+  }finally{await rm(tmp,{force:true})}
+  return file;
+}
+let starting;
+const port=Number(process.env.MERSAL_PORT||4749);
+if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid MERSAL_PORT');
+const origin='http://127.0.0.1:'+port;
+async function health(){
+  try{
+    const r=await fetch(origin+'/health',{redirect:'error',signal:AbortSignal.timeout(3000)});
+    const h=await r.json();
+    if(h.product!=='Mersal'||h.version!==manifest.engine)throw Error('Unexpected Mersal version or local port in use');
+    return true;
+  }catch(err){if(err.cause?.code==='ECONNREFUSED')return false;throw err}
+}
+async function start(){
+  if(await health())return;
+  const binary=await installMersal();
+  const env={...process.env,MERSAL_HOME:home(),KASHAF_PORT:process.env.KASHAF_PORT||'4748'};
+  const child=spawn(binary,[],{detached:true,windowsHide:true,stdio:'ignore',env});
+  let failure;
+  child.on('error',e=>failure=e);child.unref();
+  for(let i=0;i<120;i++){
+    if(failure)throw failure;
+    await sleep(250);
+    if(await health())return;
+    if(child.exitCode!=null||child.signalCode)break;
+  }
+  throw Error('Mersal could not start. Check local permissions, port and workspace.');
+}
+export async function mersal(op,args={}){
+  if(!['status','draft','inbox','reply','meeting','import','open'].includes(op))throw Error('Review this action in Mersal');
+  if(!starting)starting=start().finally(()=>{starting=undefined});
+  await starting;
+  if(op==='open'){
+    const exe=process.platform==='win32'?'explorer.exe':process.platform==='darwin'?'open':'xdg-open';
+    await new Promise((yes,no)=>{
+      const child=spawn(exe,[origin],{windowsHide:true,stdio:'ignore'});
+      child.once('error',no);child.once('close',code=>code===0?yes():no(Error('Open '+origin+' in your browser')));
+    });
+    return {dashboard:origin+'/'};
+  }
+  if(op==='import'){
+    const {local}=await import('./sdk.js');
+    const {ensure}=await import('./runtime.js');
+    await ensure(await local());
+  }
+  const r=await fetch(origin+'/api',{method:'POST',redirect:'error',headers:{origin,'content-type':'application/json'},body:JSON.stringify({...args,op}),signal:AbortSignal.timeout(60000)});
+  const result=await r.json();
+  if(!r.ok)throw Error(result.error||'Mersal operation failed');
+  if(result.review)result.review=origin+'/';
+  if(result.url)result.url=origin+'/';
+  return result;
+}

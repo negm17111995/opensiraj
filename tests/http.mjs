@@ -34,6 +34,11 @@ try{
   assert.ok(catalog.available.includes('find_decision_makers'));
   const list=await ask('execute',{code:'async () => codemode.list_tools({})'});
   assert.ok(list.tools.some(t=>t.id==='kashaf'));
+  assert.ok(list.tools.some(t=>t.id==='mersal'));
+  assert.ok(catalog.available.includes('prepare_reply'));
+  const mer=await ask('execute',{code:'async () => codemode.mersal_status({})'});
+  assert.equal(mer.executed,false);
+  assert.equal(mer.process.stdin,'async () => codemode.mersal_status({})');
   const setup=await ask('execute',{code:'async () => codemode.setup_guide({})'});
   assert.deepEqual(setup.open,{command:launch.command,args:[...launch.args,'open']});
   assert.deepEqual(setup.localMcp.mcpServers.opensiraj,launch);

@@ -71,3 +71,5 @@ export async function local(options={}) {
   const {ensure}=await import('./runtime.js');
   return new Kashaf({connect:ensure,...options});
 }
+
+export {mersal} from './mersal.js';

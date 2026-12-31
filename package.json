@@ -1,7 +1,7 @@
 {
   "name": "opensiraj",
-  "version": "0.3.0",
-  "description": "OpenSiraj MCP for desktop and HTTP. Includes Kashaf for business research.",
+  "version": "0.4.0",
+  "description": "OpenSiraj MCP for desktop and HTTP with Kashaf and Mersal.",
   "type": "module",
   "license": "MIT",
   "homepage": "https://opensiraj.com/mcp",
@@ -18,7 +18,8 @@
     "LICENSE",
     "README.md",
     "README.ar.md",
-    "examples"
+    "examples",
+    "mersal"
   ],
   "scripts": {
     "test": "node --test tests/*.test.js",

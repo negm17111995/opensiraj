@@ -1,9 +1,11 @@
 #!/usr/bin/env node
+import {mersal} from './mersal.js';
 import {writeFile} from 'node:fs/promises';
 import {parseArgs} from 'node:util';
 import {local,formatLeads} from './sdk.js';
 import {setup,open,ensure} from './runtime.js';
-const usage=`OpenSiraj MCP · Kashaf
+const usage=`OpenSiraj MCP · Kashaf + Mersal
+  opensiraj mersal
   opensiraj install [engine.tgz] | update [engine.tgz] | doctor | open | mcp | run (Code Mode from stdin)
   opensiraj preview --trade "عيادات الأسنان" --in Alexandria
   opensiraj search --trade dentist --in Cairo [--limit 25] [--mb 30] [--phone]
@@ -31,10 +33,11 @@ try {
         code+=chunk;
         if(code.length>4096)throw Error('Code too long');
       }
-      emit(await localCode(catalog(api))(code));break;
+      emit(await localCode(catalog(api,mersal))(code));break;
     }
     case 'mcp':await import('./server.js');break;
     case 'install':case 'update':console.log('Installed', (await setup(id)).binary);break;
+    case 'mersal':emit(await mersal('open'));break;
     case 'open': await open(api);break;
     case 'doctor':emit(await ensure(api));break;
     case 'search':case 'preview':

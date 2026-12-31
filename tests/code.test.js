@@ -10,12 +10,12 @@ test('portable Code Mode discovers every action and executes a dependent order',
     search:async opts=>{seen.push(opts);return {id:77}},
     status:async id=>({id,state:'running'})
   });
-  assert.equal(discover(actions,'').actions.length,11);
-  assert.equal(discover(actions,'دليل').actions.length,11);
+  assert.equal(discover(actions,'').actions.length,18);
+  assert.equal(discover(actions,'دليل').actions.length,18);
   assert.ok(discover(actions,'evidence').actions.some(a=>a.name==='get_lead_evidence'));
   const run=localCode(actions);
   assert.equal((await run('async () => codemode.list_tools({})')).product,'OpenSiraj MCP');
-  assert.equal(discover(actions,'kashaf').actions.length,9);
+  assert.equal(discover(actions,'kashaf').actions.length,10);
   const result=await run('async () => {const x=await codemode.search_businesses({trades:["عيادات أسنان"],places:["Cairo"]});return await codemode.get_search_status({id:x.id})}');
   assert.deepEqual(result,{id:77,state:'running'});
   assert.equal(seen[0].trades[0],'عيادات أسنان');

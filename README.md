@@ -2,7 +2,7 @@
 
 Connect your agent to OpenSiraj tools. The first tool, **Kashaf**, lets you find businesses by activity and place, check the source of a contact and export a shortlist. Use the local web interface, JavaScript SDK, terminal or an MCP client. [دليل الاستخدام بالعربية](README.ar.md)
 
-The MCP server, desktop UI, CLI, SDK, installer, exports, examples and tests are open source under MIT. Live searches use the separately distributed proprietary Kashaf Engine. Search processing and storage run on your computer. You can build and test this client without the engine.
+The MCP server, desktop UI, CLI, SDK, installer, exports, examples and tests are open source under MIT. Kashaf and Mersal use separately distributed proprietary Rust engines. Search processing and storage run on your computer. You can build and test this client without the engine.
 
 | Open source | Proprietary Kashaf Engine |
 |---|---|
@@ -12,7 +12,7 @@ The MCP server, desktop UI, CLI, SDK, installer, exports, examples and tests are
 
 ## Connect your agent
 
-Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor install links, the [Claude Desktop bundle](https://github.com/negm17111995/opensiraj/releases/download/v0.3.0/opensiraj-0.3.0.mcpb) and a copyable configuration. Choose one connection.
+Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor install links, the [Claude Desktop bundle](https://github.com/negm17111995/opensiraj/releases/download/v0.4.0/opensiraj-0.4.0.mcpb) and a copyable configuration. Choose one connection.
 
 | Connection | How it runs |
 |---|---|
@@ -23,7 +23,7 @@ Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor i
 For npx, use Node.js 22.13+ with npm. The first native action can take a few minutes. If the host times out during a large download, run setup in a terminal first.
 
 ```sh
-npx --yes --ignore-scripts https://github.com/negm17111995/opensiraj/releases/download/v0.3.0/opensiraj-0.3.0.tgz install
+npx --yes --ignore-scripts https://github.com/negm17111995/opensiraj/releases/download/v0.4.0/opensiraj-0.4.0.tgz install
 ```
 
 Try asking your agent to preview dental clinics in Alexandria, Egypt. Confirm the area, then ask for five named contacts within 20 MB and review the evidence for each contact.
@@ -36,7 +36,7 @@ In Claude Code or another agent with local command access, ask it to open Kashaf
 
 ## Desktop interface
 
-Download the [universal client ZIP](https://github.com/negm17111995/opensiraj/releases/download/v0.3.0/opensiraj-0.3.0.zip) or clone this repository.
+Download the [universal client ZIP](https://github.com/negm17111995/opensiraj/releases/download/v0.4.0/opensiraj-0.4.0.zip) or clone this repository.
 
 Install Node.js 22.13+ or 24. Extract the ZIP if applicable and open a terminal in the folder containing package.json.
 
@@ -93,6 +93,19 @@ For compatibility, launching `node src/server.js` directly also lists the indivi
 | export_leads | Return a page of JSON or CSV inline |
 
 The default target is 25 named contacts with email on a domain that accepts mail. Allow phone contacts with `phone_ok`. Domain checks cannot prove that an individual mailbox exists. Candidate names drawn only from signage, page order or email text require review. In-flight requests can take usage above the chosen budget. A stopped source may need time before a search can continue.
+
+## Mersal
+
+Launch the [Mersal dashboard](mersal/README.md) with `node src/main.js mersal` or ask your agent to open it. Import a Kashaf order, review address checks, prepare branded email sequences and manage replies and meetings. Set up SMTP and IMAP locally. The agent can save drafts. Sending requires review in the local dashboard.
+
+| Actions | Purpose |
+|---|---|
+| open_mersal, mersal_status | Open the dashboard and check groups, queue and quota |
+| import_kashaf_group, draft_campaign | Import a search and prepare messages and follow-ups |
+| read_inbox, prepare_reply | Review untrusted reply text and save draft responses |
+| plan_meeting | Prepare a local calendar entry and meeting link |
+
+The Mersal UI, optional self-hosted form and opt-out relay and client integrations are open source. Address evaluation, classification, rendering and scheduling run in the proprietary local engine. Use local stdio for private content. Never give passwords to your agent.
 
 ## Terminal and SDK
 

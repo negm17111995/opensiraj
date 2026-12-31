@@ -7,3 +7,6 @@ engines/
 .dev.vars*
 .env*
 *.log
+*.sqlite*
+*.db
+*.db-*
