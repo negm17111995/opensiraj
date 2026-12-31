@@ -6,7 +6,7 @@ import { local } from './sdk.js';
 import { catalog, discover, guidance, version } from './catalog.js';
 import { localCode, searchHelp, executeHelp } from './code.js';
 
-const app=new McpServer({name:'opensiraj',version},{instructions:guidance});
+const app=new McpServer({name:'opensiraj-mcp',title:'OpenSiraj MCP',version},{instructions:guidance});
 const actions=catalog(await local());
 const run=localCode(actions);
 function tool(name,description,inputSchema,handler,mode='read'){
@@ -27,7 +27,7 @@ tool('execute',executeHelp,{code:z.string().min(1).max(4096)},x=>run(x.code),'se
 // Preserve existing configurations and clients that call individual tools.
 if(process.argv[1]?.endsWith('server.js') || process.env.KASHAF_CLASSIC==='1'){
   for(const [name,a] of Object.entries(actions)){
-    if(name!=='setup_guide')tool(name,a.description,a.schema,a.execute,a.mode);
+    if(a.tool==='kashaf')tool(name,a.description,a.schema,a.execute,a.mode);
   }
 }
 await app.connect(new StdioServerTransport());

@@ -3,7 +3,7 @@ import {writeFile} from 'node:fs/promises';
 import {parseArgs} from 'node:util';
 import {local,formatLeads} from './sdk.js';
 import {setup,open,ensure} from './runtime.js';
-const usage=`OpenSiraj • Kashaf
+const usage=`OpenSiraj MCP · Kashaf
   opensiraj install [engine.tgz] | update [engine.tgz] | doctor | open | mcp | run (Code Mode from stdin)
   opensiraj preview --trade "عيادات الأسنان" --in Alexandria
   opensiraj search --trade dentist --in Cairo [--limit 25] [--mb 30] [--phone]

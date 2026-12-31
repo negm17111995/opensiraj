@@ -1,9 +1,9 @@
 {
   "name": "opensiraj",
   "version": "0.3.0",
-  "description": "Local business search for MCP clients, a JavaScript SDK and a CLI from OpenSiraj",
+  "description": "OpenSiraj MCP for desktop and HTTP. Includes Kashaf for business research.",
   "type": "module",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "homepage": "https://opensiraj.com/mcp",
   "bin": {
     "opensiraj": "./src/main.js"
@@ -38,5 +38,6 @@
     "type": "git",
     "url": "git+https://github.com/negm17111995/opensiraj.git"
   },
-  "bundleDependencies": true
+  "bundleDependencies": true,
+  "private": true
 }

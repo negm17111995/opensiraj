@@ -1,8 +1,8 @@
-# Kashaf by OpenSiraj
+# OpenSiraj MCP
 
-Find businesses by activity and place, inspect the sources behind a contact, then export a shortlist. Use the local web interface, JavaScript SDK, terminal or an MCP client. [دليل الاستخدام بالعربية](README.ar.md)
+Connect your agent to OpenSiraj tools. The first tool, **Kashaf**, lets you find businesses by activity and place, check the source of a contact and export a shortlist. Use the local web interface, JavaScript SDK, terminal or an MCP client. [دليل الاستخدام بالعربية](README.ar.md)
 
-The MCP server, UI, CLI, SDK, installer and export helpers are open source under the MIT license. Live searches use the separately distributed proprietary Kashaf Engine. Search processing and storage run on your computer. You can build and test this client without the engine.
+OpenSiraj MCP is proprietary. This private workspace contains the desktop client and the hosted Worker. Live searches use the separately distributed proprietary Kashaf Engine. Search processing and storage run on your computer. You can build and test this client without the engine.
 
 ## Connect your agent
 
@@ -72,6 +72,7 @@ For compatibility, launching `node src/server.js` directly also lists the indivi
 
 | Tools | Purpose |
 |---|---|
+| list_tools, setup_guide | Discover OpenSiraj tools and client prerequisites |
 | preview_search | Resolve translations, activity and location locally |
 | search_businesses | Start an order and return its ID |
 | get_search_status, stop_search, resume_search | Check progress or pause and continue |
@@ -109,6 +110,6 @@ console.log(await client.preview({trades:['dental clinics'],places:['Cairo']}));
 - Data stays in the per-user Kashaf application data folder by default. KASHAF_DATA selects a separate directory. KASHAF_HOME controls the installation directory. Never publish profiles, searches, exports or the database.
 - Location and business data may include [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and [Overture Maps](https://docs.overturemaps.org/guides/places/). Review each provider's attribution and reuse conditions before distributing any results. The two fonts in ui/fonts have separate OFL licenses.
 
-## Contribute
+## Private development
 
-Use `npm ci --ignore-scripts` and `npm test`. Run the HTTP endpoint locally with `npx wrangler dev --local` and open the printed local URL with the path `/mcp`. The deployment config is scoped to the two exact HTTPS paths `/mcp` and `/mcp/` on the project domain. The client tests exercise an MCP connection with a local simulation, without searching the web. Contributions to the tools, accessibility, translations, adapters, examples and tests are welcome. Use fictional data in issues and fixtures.
+Use `npm ci --ignore-scripts` and `npm test`. Run the HTTP endpoint locally with `npx wrangler dev --local` and open the printed local URL with the path `/mcp`. The deployment config is scoped to the two exact HTTPS paths `/mcp` and `/mcp/` on the project domain. The client tests exercise an MCP connection with a local simulation, without searching the web. Keep the source repository private. Never publish this workspace or attach source archives to a public release. Use fictional data in issues and fixtures.

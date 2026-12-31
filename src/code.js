@@ -1,8 +1,8 @@
 import { parse } from 'acorn';
 import { createBrowserCodeTool } from '@cloudflare/codemode/browser';
 
-export const searchHelp='Discover Kashaf actions, fields and limits. Use an empty query to list all actions, or keywords such as leads or export.';
-export const executeHelp='Run Cloudflare Code Mode using the bounded Kashaf executor. Use async () => { const x = await codemode.get_search_status({id:1}); return x; } or async () => codemode.setup_guide({}). Up to 5 sequential calls. Use JSON values, const and return. Only a search order’s .id may feed a later id. No arbitrary JS, imports, network or filesystem. Use search for schemas.';
+export const searchHelp='Discover OpenSiraj tools and actions, fields and limits. Use an empty query to list all actions, or keywords such as leads or export.';
+export const executeHelp='Run Cloudflare Code Mode using the bounded OpenSiraj executor. Use async () => { const x = await codemode.get_search_status({id:1}); return x; } or async () => codemode.setup_guide({}). Up to 5 sequential calls. Use JSON values, const and return. Only a search order’s .id may feed a later id. No arbitrary JS, imports, network or filesystem. Use search for schemas.';
 
 function check(ok,reason='Unsupported code. Use an async arrow and named codemode calls.'){
   if(!ok) throw Error(reason);
@@ -59,7 +59,7 @@ export function compile(code,actions){
     const m=expr.callee;
     check(m.type==='MemberExpression' && !m.computed && m.object.type==='Identifier' && m.object.name==='codemode');
     const name=m.property.name;
-    check(Object.hasOwn(actions,name),'Unknown Kashaf action.');
+    check(Object.hasOwn(actions,name),'Unknown OpenSiraj action.');
     const params=expr.arguments[0];
     check(params.type==='ObjectExpression');
     let orderFrom;
@@ -87,7 +87,7 @@ export function executorFor(actions,remote=false){
     try {
       const {steps,output}=compile(code,actions);
       const fns=providers.find(p=>p.name==='codemode').fns;
-      if(remote && steps.some(s=>s.name!=='setup_guide')){
+      if(remote && steps.some(s=>actions[s.name].tool!=='opensiraj')){
         const setup=await fns.setup_guide({});
         return {result:{
           state:'local_execution_required',executed:false,steps,

@@ -9,12 +9,12 @@ import {landing} from './landing.js';
 // There is no native client on the edge. Give the interpreter only the setup provider.
 const actions=catalog(null);
 const executor=executorFor(actions,true);
-const providers=[{name:'codemode',fns:{setup_guide:actions.setup_guide.execute}}];
-const instructions='OpenSiraj • Kashaf. Discover actions with search. For installation call execute with async () => codemode.setup_guide({}). Native actions return an explicit local execution request. If the host can run local processes, get user approval and execute the supplied fixed command on their desktop with the code as stdin. Otherwise provide the local MCP configuration. Never treat a plan as completed work. '+guidance;
+const providers=[{name:'codemode',fns:{setup_guide:actions.setup_guide.execute,list_tools:actions.list_tools.execute}}];
+const instructions='OpenSiraj MCP. Use search to discover available tools and their actions. Kashaf is the business research tool. For installation call execute with async () => codemode.setup_guide({}). Native actions return an explicit local execution request. If the host can run local processes, get user approval and execute the supplied fixed command on their desktop with the code as stdin. Otherwise provide the local MCP configuration. Never treat a plan as completed work. '+guidance;
 const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'};
 
 function server(){
-  const mcp=new McpServer({name:'opensiraj',version},{instructions});
+  const mcp=new McpServer({name:'opensiraj-mcp',title:'OpenSiraj MCP',version},{instructions});
   const add=(name,description,inputSchema,handle)=>{
     mcp.registerTool(name,{description,inputSchema,annotations:{readOnlyHint:name==='search',destructiveHint:false,openWorldHint:false}},async args=>{
       try {

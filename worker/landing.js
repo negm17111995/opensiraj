@@ -8,14 +8,14 @@ export function landing(nonce){
   const repo='https://github.com/negm17111995/opensiraj';
   return `<!DOCTYPE html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kashaf MCP · OpenSiraj</title>
+<title>OpenSiraj MCP</title>
 <style nonce="${nonce}">
 *{box-sizing:border-box}body{background:#faf9f6;color:#131313;font:17px/1.5 system-ui,sans-serif;margin:0 auto;padding:0 6vw;max-width:1100px}
 header,footer,.links,.line,.brand,nav{display:flex;align-items:center;gap:14px}
 header,footer{justify-content:space-between;min-height:84px;border-bottom:1px solid #d4d2ce;font-size:14px}
 .brand{font-size:20px;letter-spacing:-.8px;font-weight:800;gap:9px}svg{width:33px;height:33px;border-radius:8px}
 a{color:inherit;text-underline-offset:4px}header a,footer a{text-decoration:none}
-h1{font-size:clamp(46px,9vw,92px);letter-spacing:-.04em;line-height:1;margin:14px 0 20px}
+h1{font-size:clamp(32px,9.6vw,92px);letter-spacing:-.04em;line-height:1;margin:14px 0 20px}
 h1 span{font-weight:400;color:#635f5c}
 p{max-width:625px;color:#514f4b;margin:0 0 22px}main{padding:clamp(36px,7vw,80px) 0 32px}
 small{font:13px/1.5 ui-monospace,monospace;letter-spacing:.045em}
@@ -33,13 +33,13 @@ footer{border-top:1px solid #d4d2ce;border-bottom:0;color:#514f4b;flex-wrap:wrap
 <header><div class="brand" dir="ltr">${logo}OpenSiraj</div><nav><button id="language" lang="ar">العربية</button><a href="${repo}">GitHub ↗</a></nav></header>
 <main>
 <small>CLOUDFLARE CODE MODE · v${version}</small>
-<h1 dir="ltr">Kashaf <span>MCP</span></h1>
-<p data-ar="اطلب من مساعدك العثور على شركات، ومراجعة مصادر بيانات أصحاب القرار، وتصدير النتائج إلى CSV أو JSON.">Ask your agent to find businesses, check the evidence behind decision makers and export a shortlist to CSV or JSON.</p>
+<h1 dir="ltr">OpenSiraj <span>MCP</span></h1>
+<p data-ar="ابدأ بأداة كشّاف. اطلب من مساعدك العثور على شركات، ومراجعة مصادر بيانات أصحاب القرار، وتصدير النتائج إلى CSV أو JSON.">Start with Kashaf. Ask your agent to find businesses, check the evidence behind decision makers and export a shortlist to CSV or JSON.</p>
 <div class="line"><code>https://opensiraj.com/mcp</code><button data-copy="url" data-ar="نسخ الرابط">Copy URL</button></div>
 <p data-ar="أضف الرابط إلى مساعدك لاكتشاف الأدوات. لتنفيذ البحث، يحتاج المساعد إذنك بتشغيل أمر على جهازك أو اتصالًا محليًا من الخيارات أدناه.">Add the URL to discover tools. To run a search, your agent needs permission to run a local command or a desktop connection below.</p>
 </main>
 <section>
-<h2 data-ar="وصّل كشاف بجهازك">Connect your desktop</h2>
+<h2 data-ar="وصّل OpenSiraj بجهازك">Connect your desktop</h2>
 <p data-ar="بعد موافقتك، يجهز كشاف المحرك المغلق ومتصفحًا عند الحاجة مع أول طلب محلي. يستخدم البحث اتصالك بالإنترنت للتواصل مع خدمات الخرائط والأدلة ومواقع الشركات.">After you approve, the first local action installs the proprietary engine and a browser if needed. Searches use your internet connection to reach map services, directories and business websites.</p>
 <div class="links"><a href="${vscode}">VS Code ↗</a><a href="${cursor}">Cursor ↗</a><a href="${bundle}">Claude Desktop ↓</a><button data-copy="config" data-ar="نسخ إعدادات MCP">Copy MCP config</button></div>
 <details><summary data-ar="متطلبات التشغيل وإعدادات البرامج الأخرى">Requirements and other MCP hosts</summary>
