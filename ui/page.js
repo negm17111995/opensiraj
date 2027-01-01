@@ -245,7 +245,7 @@ const newOrder = () => {
   form.append(
     el("h2", { class: "sentence" }, ...[["Find me", trades], ["in", places]].map(([word, box]) => el("span", { class: "part" }, el("span", {}, word), box)), without, el("span", { class: "part" }, el("span", {}, "to sell them"), sells)),
     el("div", { class: "limits" }, "Stop at", count("want", "How many ready"), "ready, or at", count("megabytes", "How many megabytes"), "MB"),
-    el("div", { class: "more-set" }, phone, el("details", { class: "fold" }, el("summary", {}, picked), el("p", {}, "One of the signs you pick is enough."), signs)),
+    el("div", { class: "more-set" }, phone, el("details", { class: "fold" }, el("summary", {}, picked), el("p", {}, "Companies must match every sign you select."), signs)),
     el("div", { class: "start" }, go, cost),
     ...(known.extra ? [el("small", { class: "muted" }, "Searches run on this device and send business types and locations to external map services, directories and company websites.")] : []),
   );
@@ -308,14 +308,14 @@ const SURE = { printed: "published", confirmed: "confirmed", old: "published in 
 const LINES = { mobile: "mobile", landline: "landline", line: "phone", service: "service line", other: "" };
 
 const row = (lead) => el("tr", { onclick: (e) => { if (!e.target.closest("a")) openLead(lead.id, lead.order_id); } },
-  el("td", {}, el("button", { type: "button", class: "open-lead", "data-lead": lead.id }, name(lead.name)), el("small", {}, listed([lead.fits === false ? "Its own site speaks of another trade" : lead.trade_name, place(lead)]))),
+  el("td", {}, el("button", { type: "button", class: "open-lead", "data-lead": lead.id }, name(lead.name)), lead.manual_ready && el("small", { class: "picked" }, "Added to Ready"), el("small", {}, listed([lead.fits === false ? "Its own site speaks of another trade" : lead.trade_name, place(lead)]))),
   el("td", {}, lead.person ? [el("b", {}, name(lead.person)), el("small", {}, listed([job(lead.role, lead.title, lead.job), lead.fit?.toLowerCase()]))]
     : lead.candidate && [name(lead.candidate), el("small", {}, "Candidate · role unconfirmed")]),
   el("td", {}, lead.email && [el("b", { class: lead.email_is_theirs ? "ltr theirs" : "ltr" }, address(lead.email)), el("small", {}, listed([whose({ address: lead.email, desk: lead.desk }, lead.email_is_theirs, lead.domain), lead.proof !== "printed" && SURE[lead.proof]]))]),
   el("td", {}, lead.phone && [el("b", { class: "ltr n" }, lead.phone_shown), el("small", {}, listed([lead.phone_is_theirs ? "their own number" : LINES[lead.phone_kind], lead.whatsapp && "WhatsApp"]))]));
 
 const orderView = (order) => {
-  const filter = { grade: "ready", signals: [], words: "" };
+  const filter = { grade: "ready", signals: [], words: "", scores: "" };
   let rows = [], total = 0, turn = 0, counted = "";
 
   // ---- the work
@@ -334,19 +334,60 @@ const orderView = (order) => {
   const widths = new ResizeObserver(measure);
   [reach, tail].forEach((part) => widths.observe(part));
 
-  const again = (words, limits, sign = "play") => button(words, "small", () => ask(`orders/${order.id}/go`, limits).then(() => { Object.assign(order.spec, limits); order.state = "waiting"; paint(); readOrders(); }).catch(tell), sign);
+  const resume = async (limits) => {
+    if (["running", "waiting"].includes(order.state)) return;
+    const updated = await ask(`orders/${order.id}/go`, limits);
+    Object.assign(order.spec, updated);
+    order.state = "waiting";
+    extend.hidden = true;
+    paint();
+    await readOrders();
+  };
+  const extraCount = el("input", { class: "input n", type: "number", min: 1, max: 10000, required: true, value: 100, "aria-label": "Additional ready leads" });
+  const extraData = el("input", { class: "input n", type: "number", min: 0, max: 5000, value: 0, "aria-label": "Additional MB" });
+  const target = el("span", { "aria-live": "polite" });
+  const extraLabel = el("label", {}, "Extra MB ", extraData);
+  const extend = el("form", { class: "extend", hidden: true, onsubmit: async (e) => {
+    e.preventDefault();
+    const submit = e.currentTarget.querySelector("button");
+    submit.disabled = true;
+    try { await resume({ add: Number(extraCount.value), add_mb: Number(extraData.value) || undefined }); }
+    catch (err) { tell(err); } finally { submit.disabled = false; }
+  } }, el("label", {}, "Find ", extraCount, " more"), extraLabel, target, el("button", { class: "button small", type: "submit" }, "Start"));
+  const showTarget = () => {
+    target.textContent = `${number(order.done)} saved + ${number(Number(extraCount.value))} new = ${number(order.done + Number(extraCount.value))} ready`;
+  };
+  extraCount.oninput = showTarget;
+  const toggleMore = () => {
+    extend.hidden = !extend.hidden;
+    if (extend.hidden) return;
+    const cap = order.spec.megabytes;
+    const spent = cap && order.bytes >= cap * 1e6;
+    extraLabel.hidden = !cap;
+    extraData.value = spent ? 30 : 0;
+    extraData.min = spent ? 1 : 0;
+    showTarget();
+    extraCount.select();
+  };
   const paint = () => {
     const { counts, bytes, state, note, done, sources = [], reading = [], seconds } = order, { want, megabytes } = order.spec;
     const busy = state === "running" || state === "waiting";
     line.replaceChildren(star(state === "running" ? "works" : busy ? "" : "held"), live, doing);
     live.textContent = state === "waiting" ? "Waiting for the one before it to finish" : state === "running" ? (reading.length ? `Reading ${listed(reading.slice(0, 3).map(within))}` : "Looking for companies") : note || "Stopped";
 
-    const more = { want: want && Math.max(want, done) + 50, megabytes: megabytes && Math.max(megabytes, Math.ceil(bytes / 1e6)) + (done >= want ? 10 : 30) };
     const hit = want && done >= want, spent = megabytes && bytes >= megabytes * 1e6;
     const left = sources.some((s) => s.waiting > 0 || s.unanswered > 0) || counts.unread > 0;
-    doing.replaceChildren(
-      busy ? button("Stop", "line small", () => ask(`orders/${order.id}/stop`, {}).then(() => say("It finishes what it has in hand, then stops")).catch(tell), "pause")
-        : !left ? "" : hit ? again("Find 50 more", more, "add") : spent ? again("Add 30 MB and continue", { want, megabytes: more.megabytes }) : again("Continue", { want, megabytes }));
+    const skipped = sources.find((s) => s.id === "extra")?.unanswered || 0;
+    if (busy) extend.hidden = true;
+    if (!busy && skipped && !live.textContent.includes("Skipped")) live.textContent += ` · Skipped ${number(skipped)} ${skipped === 1 ? "area" : "areas"}`;
+    doing.replaceChildren();
+    if (busy) doing.append(button("Stop", "line small", () => ask(`orders/${order.id}/stop`, {}).then(() => say("It finishes what it has in hand, then stops")).catch(tell), "pause"));
+    else if (left) {
+      if (!hit && (state !== "done" || spent)) doing.append(button(spent ? "Add 30 MB and continue" : "Continue", "line small", () => resume(spent ? {add_mb: 30} : {}).catch(tell), "play"));
+      doing.append(button("Find more", "small", toggleMore, "add"));
+    }
+    promote.hidden = busy || !total || filter.grade === "ready";
+    if (!extend.hidden) showTarget();
 
     part = state === "done" ? 1 : Math.min(1, want ? done / want : megabytes ? bytes / (megabytes * 1e6) : counts.companies ? 1 - counts.unread / counts.companies : 0);
     reach.classList.toggle("full", state === "done");
@@ -364,7 +405,8 @@ const orderView = (order) => {
 
   // ---- the people
   const grades = el("fieldset", { class: "choice" }, GRADES.map(([key, name]) => el("label", {}, el("input", { type: "radio", name: "grade", value: key, checked: key === filter.grade, onchange: () => { filter.grade = key; read(); } }), el("span", {}, name, el("b", { "data-count": key })))));
-  const words = el("input", { class: "input", type: "search", placeholder: "Name, email or number", "aria-label": "Look through the leads", oninput: calm(200, () => { filter.words = words.value; read(); }) });
+  const words = el("input", { class: "input", type: "search", placeholder: "Name, email or number", "aria-label": "Look through the leads", oninput: () => { ++turn; promote.hidden = true; save.hidden = saveJSON.hidden = true; updateWords(); } });
+  const updateWords = calm(200, () => { filter.words = words.value; read(); });
   const save = el("a", { class: "button line small", download: true }, icon("download"), "CSV");
   const saveJSON = el("a", { class: "button line small", download: true }, "JSON");
   const write = button("Write to them with Mersal", "small", async () => {
@@ -378,7 +420,50 @@ const orderView = (order) => {
     } catch (e) { tab?.close(); tell(e); }
     write.disabled = false;
   });
-  const signsFold = el("details", { class: "fold" }, el("summary", {}, "Company signs"), signs);
+  write.title = "Mersal reviews contacts from the entire search. Use CSV for a filtered selection.";
+  const signsFold = el("details", { class: "fold" }, el("summary", {}, "Company signs"), el("p", {}, "Match every selected sign."), signs);
+  const scoreNames = [["valid", "Can take a letter"], ["exists", "The mailbox exists"], ["company", "Belongs to the company"], ["person", "Belongs to the person"], ["fresh", "Up to date"], ["purpose", "Suits what you sell"]];
+  const comparisons = [["ge", "At least"], ["gt", "Above"], ["le", "At most"], ["lt", "Below"], ["eq", "Exactly"]];
+  const tests = scoreNames.map(([key, label]) => {
+    const op = el("select", { class: "input", "aria-label": `${label} comparison` }, comparisons.map(([value, name]) => el("option", {value}, name)));
+    const value = el("input", { class: "input n", type: "number", min: 0, max: 100, placeholder: "Any", "aria-label": `${label} percentage` });
+    const field = el("div", {}, el("span", {}, label), op, value, "%");
+    return {key, op, value, field};
+  });
+  const scoreTitle = el("summary", {}, "Email scores");
+  const matchCount = el("span", { class: "muted", "aria-live": "polite" });
+  const clear = button("Clear scores", "quiet small", () => {
+    tests.forEach(({op, value}) => { op.value = "ge"; value.value = ""; });
+    applyScores();
+  });
+  const scoresFold = el("details", { class: "fold" }, scoreTitle, el("p", {}, "Use the primary email. Leave a field blank to ignore it. Unknown scores never match a percentage."),
+    el("div", { class: "scores" }, tests.map(t => t.field)), clear);
+  function applyScores() {
+    const bad = tests.find(t => !t.value.validity.valid);
+    if (bad) { bad.value.reportValidity(); return; }
+    const active = tests.filter(t => t.value.value !== "");
+    filter.scores = active.map(t => [t.key, t.op.value, t.value.valueAsNumber].join(":")).join(",");
+    scoreTitle.textContent = active.length ? `Email scores (${active.length})` : "Email scores";
+    read();
+  }
+  for (const {op, value} of tests) {
+    op.onchange = applyScores;
+    const later = calm(250, applyScores);
+    value.oninput = () => { ++turn; promote.hidden = true; save.hidden = saveJSON.hidden = true; later(); };
+  }
+  const promote = button("Add filtered to Ready", "line small", async () => {
+    if (!total || !confirm(`Add the matching companies to Ready for this search? All ${number(total)} matches will be reviewed. Companies already in Ready will be skipped. Email scores stay unchanged.`)) return;
+    promote.disabled = true;
+    try {
+      const {added} = await ask(`leads/ready?${query(0)}`, { total });
+      Object.assign(order, await ask(`orders/${order.id}`));
+      paint();
+      await Promise.all([read(), readOrders()]);
+      say(`Added ${number(added)} to Ready`);
+    } catch (err) { tell(err); } finally { promote.disabled = false; }
+  });
+  const review = el("div", {class:"review-actions"}, matchCount, promote);
+  const handoff = el("p", {class:"handoff muted"}, "Mersal opens the entire search. Export CSV to import just these matches.");
   const body = el("tbody"), table = el("table", { class: "table leads" }, el("thead", {}, el("tr", {}, ["Company", "Decision maker", "Email", "Phone"].map((name) => el("th", { scope: "col" }, name)))), body);
   const empty = el("div", { class: "nothing" }), next = el("div", { class: "after" });
 
@@ -395,18 +480,23 @@ const orderView = (order) => {
       read();
     } }), el("span", {}, icon("check"), signalName[key], el("b", {}, number(n))))));
   };
-  const query = (skip) => new URLSearchParams({ order: order.id, grades: GRADES.find(([key]) => key === filter.grade)[2].join(), signals: filter.signals.join(), words: filter.words, limit: 100, skip });
+  const query = (skip) => new URLSearchParams({ order: order.id, grades: GRADES.find(([key]) => key === filter.grade)[2].join(), signals: filter.signals.join(), scores: filter.scores, words: filter.words, limit: 100, skip });
   const read = async (skip = 0) => {
+    if (tests.some(t => !t.value.validity.valid)) return;
     const mine = ++turn;
+    promote.hidden = true;
     const got = await ask(`leads?${query(skip)}`).catch(tell);
     if (!got || mine !== turn) return;
     // While it runs, only the first hundred are read again. What was opened after them stays.
     const fresh = new Set(got.leads.map((lead) => lead.id));
     rows = skip ? [...rows.filter((r) => !fresh.has(r.id)), ...got.leads] : got.leads;
     total = got.total;
+    matchCount.textContent = `${number(total)} ${total === 1 ? "match" : "matches"}`;
+    promote.hidden = !total || filter.grade === "ready" || ["running", "waiting"].includes(order.state);
     save.href = `/api/export?${query(0)}`;
     saveJSON.href = `/api/export.json?${query(0)}`;
     write.hidden = saveJSON.hidden = save.hidden = !total;
+    handoff.hidden = !total || total === order.counts.companies;
     table.hidden = !total;
     // Whoever stands on a line with the keyboard stays on it when the lines are drawn again.
     const held = body.contains(document.activeElement) && document.activeElement.dataset.lead;
@@ -418,7 +508,7 @@ const orderView = (order) => {
   };
   const nothing = () => {
     const busy = order.state === "running" || order.state === "waiting";
-    if (filter.words || filter.signals.length) return [el("h3", {}, "Nobody matches that")];
+    if (filter.words || filter.signals.length || filter.scores) return [el("h3", {}, "Nobody matches that")];
     if (busy) return [el("h3", {}, "Still looking"), el("p", {}, "The first one to be ready shows up here by itself.")];
     return [el("h3", {}, "Nobody here"), el("p", {}, order.counts.call > 0 ? "Look under “Name and phone”, there are people you can call." : "Try a wider area, or a type of business close to this one.")];
   };
@@ -427,9 +517,9 @@ const orderView = (order) => {
   const from = el("tbody");
   const rest = (seconds) => { const n = Math.ceil(seconds / 60); return `Resting for ${number(n)} minute${n === 1 ? "" : "s"}`; };
   const paintSources = () => from.replaceChildren(...(order.sources ?? []).filter((s) => s.found || s.bytes || s.unanswered || s.resting != null).map((s) => el("tr", {},
-    el("td", {}, bare(s.label), s.changed && el("small", { class: "unsure" }, up(s.changed)), s.unanswered > 0 && el("small", { class: "muted" }, `${number(s.unanswered)} ${s.unanswered === 1 ? "question" : "questions"} got no answer`), s.resting != null && el("small", { class: "muted" },
+    el("td", {}, bare(s.label), s.changed && el("small", { class: "unsure" }, up(s.changed)), s.unanswered > 0 && el("small", { class: "muted" }, `${number(s.unanswered)} ${s.id === "extra" ? (s.unanswered === 1 ? "area skipped" : "areas skipped") : (s.unanswered === 1 ? "question unanswered" : "questions unanswered")}`), s.resting != null && el("small", { class: "muted" },
       s.id === "extra" && s.why && ` ${s.why}`,
-      ` ${rest(s.resting)} `, button("Try it now", "quiet small", () => ask(`sources/${s.id}/wake`, {}).then(() => { s.resting = null; paintSources(); }).catch(tell)))),
+      ` ${rest(s.resting)} `, !s.must_wait && button("Try it now", "quiet small", () => ask(`sources/${s.id}/wake`, {}).then(() => { s.resting = null; paintSources(); }).catch(tell)))),
     el("td", { class: "n" }, number(s.found)), el("td", { class: "n" }, number(s.fresh)), el("td", { class: "n" }, size(s.bytes)))));
 
   const forget = button("Delete this search", "quiet small", () => {
@@ -441,8 +531,8 @@ const orderView = (order) => {
   const sold = order.spec.sells && `To sell them ${order.spec.sells}, so it looks first for ${order.sells?.first ?? "whoever runs the company"}`;
   main.replaceChildren(
     el("section", { class: "band night" }, line, el("h2", {}, asked(order), dot()), sold && el("p", { class: "except" }, sold), order.except.length > 0 && el("p", { class: "except" }, `Except ${and(order.except)}`),
-      order.spec.signals.length > 0 && el("p", { class: "except" }, `Only companies that show ${order.spec.signals.map((key) => `“${signalName[key]}”`).join(" or ")}`), reach, sums),
-    el("section", { class: "found" }, el("div", { class: "tools" }, grades, el("p", { class: "with-icon" }, icon("search"), words), el("div", { class: "takes" }, write, save, saveJSON)), signsFold, table, empty, next,
+      order.spec.signals.length > 0 && el("p", { class: "except" }, `Only companies that show ${order.spec.signals.map((key) => `“${signalName[key]}”`).join(" and ")}`), reach, sums, extend),
+    el("section", { class: "found" }, el("div", { class: "tools" }, grades, el("p", { class: "with-icon" }, icon("search"), words), el("div", { class: "takes" }, write, save, saveJSON)), signsFold, scoresFold, review, handoff, table, empty, next,
       el("details", { class: "fold from" }, el("summary", {}, "Where they came from"), el("table", { class: "table" }, el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Source"), ["Found", "New", "Data"].map((name) => el("th", { scope: "col", class: "n" }, name)))), from), forget)),
   );
   paint();

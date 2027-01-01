@@ -1,31 +1,31 @@
 {
-  "version": "0.5.0",
-  "base": "https://github.com/negm17111995/opensiraj/releases/download/v0.5.0/",
+  "version": "0.5.1",
+  "base": "https://github.com/negm17111995/opensiraj/releases/download/v0.5.1/",
   "assets": {
     "darwin-arm64": {
-      "name": "kashaf-engine-0.5.0-darwin-arm64.tgz",
-      "sha256": "98ddf9da9e230e8dba088ce91184b4ba07786ffa64319682844df706274f3ce6",
-      "size": 14624844
+      "name": "kashaf-engine-0.5.1-darwin-arm64.tgz",
+      "sha256": "968a1886e5b1c7049975ae7156ebabfdd9dbf64d6a20aab96ce2f72a1ae9e7f3",
+      "size": 14630998
     },
     "darwin-x64": {
-      "name": "kashaf-engine-0.5.0-darwin-x64.tgz",
-      "sha256": "215a8427d6752ac22dad41c0e4f8f4cd1d13bee86f054cb5701ccec14eb1f415",
-      "size": 65014060
+      "name": "kashaf-engine-0.5.1-darwin-x64.tgz",
+      "sha256": "fbd0b1ef21fd72e8ba430d4dac610daedea04eff039b53624164e6ba8a3faca9",
+      "size": 65043349
     },
     "linux-arm64": {
-      "name": "kashaf-engine-0.5.0-linux-arm64.tgz",
-      "sha256": "d78fd08cb195b38927034e87b31705fa0d2b1d0491aa3581572fbc11c4f37ba0",
-      "size": 57579449
+      "name": "kashaf-engine-0.5.1-linux-arm64.tgz",
+      "sha256": "20c5ace25a3ae894f1bbb0a527a453e0bc2ea5f3476dd7f87e92a9374c903701",
+      "size": 57621642
     },
     "linux-x64": {
-      "name": "kashaf-engine-0.5.0-linux-x64.tgz",
-      "sha256": "9438c09fcf36cc17f7deb3915f10e2439e6cc8d5498c96b17dd39aa0d02a6767",
-      "size": 58803738
+      "name": "kashaf-engine-0.5.1-linux-x64.tgz",
+      "sha256": "e1dfce653fc607aa709de89166bf24da0c44fba58c365f9803d4a8d9ae3362ae",
+      "size": 58852104
     },
     "win32-x64": {
-      "name": "kashaf-engine-0.5.0-win32-x64.tgz",
-      "sha256": "e43e592bc5546022d941e92392db253147dfd26f10efbaaab609ae3b7d4ba088",
-      "size": 51964305
+      "name": "kashaf-engine-0.5.1-win32-x64.tgz",
+      "sha256": "415092fa2eeb708633d879c6711ffba538e86fca360acbb015733e7d0162342f",
+      "size": 51986851
     }
   }
 }

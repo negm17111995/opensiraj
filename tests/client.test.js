@@ -70,3 +70,15 @@ test('MCP handshake, validation and tools against a local test double',async t=>
   assert.match((await call('get_lead_evidence',{company_id:7})).content[0].text,/proofs/);
   assert.equal((await call('get_search_status',{id:99})).isError,true);
 });
+
+test('additional leads preserve the search and email comparisons keep zero', async()=>{
+  const client=new Kashaf();
+  client.request=(path,body)=>({path,body});
+  assert.equal(client.resume(3,{add:100}).body.add,100);
+  assert.throws(()=>client.resume(3,{add:100,limit:200}));
+  const {path}=await client.leads({id:3,signals:['ads','hiring'],scores:[{key:'company',op:'ge',value:90},{key:'person',op:'eq',value:0}]});
+  const q=new URLSearchParams(path.split('?')[1]);
+  assert.equal(q.get('signals'),'ads,hiring');
+  assert.equal(q.get('scores'),'company:ge:90,person:eq:0');
+  await assert.rejects(client.leads({id:3,scores:[{key:'valid',op:'gt',value:110}]}));
+});

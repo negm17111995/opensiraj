@@ -2,7 +2,7 @@
   "mcpServers": {
     "opensiraj": {
       "command": "npx",
-      "args": ["--yes", "--ignore-scripts", "https://github.com/negm17111995/opensiraj/releases/download/v0.5.0/opensiraj-0.5.0.tgz"]
+      "args": ["--yes", "--ignore-scripts", "https://github.com/negm17111995/opensiraj/releases/download/v0.5.1/opensiraj-0.5.1.tgz"]
     }
   }
 }

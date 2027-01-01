@@ -191,3 +191,33 @@ button, input { font: inherit; }
   .sheet { padding-inline: var(--space-md); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* OpenSiraj wordmark and the name of this tool */
+.app-nav .brand { gap: 12px; padding-inline: 0; justify-content: center; line-height: 1.65; color: #000; }
+.brand .wordmark { width: 110px; height: auto; }
+.brand b { border-inline-start: 1px solid #bbb; padding-inline-start: 12px; font: 900 20px/1.65 var(--font-body); font-stretch: 125%; }
+.band .live p { white-space: normal; overflow-wrap: anywhere; }
+.band .live .do { flex-wrap: wrap; }
+.extend, .review-actions, .extend label { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+.extend { padding-top: var(--space-md); border-top: var(--line) solid var(--color-rule); }
+.extend .input { width: 6em; min-height: var(--touch); text-align: center; }
+.extend > span { color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
+.review-actions { justify-content: space-between; margin-block: var(--space-sm); min-height: var(--touch); }
+.scores { display: grid; gap: var(--space-xs) var(--space-lg); grid-template-columns: repeat(auto-fit,minmax(min(100%,370px),1fr)); }
+.scores > div { display: grid; grid-template-columns: minmax(0,1fr) 7.6em 4.7em 1em; gap: 6px; align-items: center; }
+.scores .input { min-width: 0; width: 100%; font: inherit; background: var(--color-paper); min-height: var(--touch); padding: 5px 7px; }
+.scores + button { margin-block: var(--space-xs); }
+.leads small.picked { color: var(--color-ink); font-weight: var(--weight-strong); }
+@media (max-width: 75rem) {
+  .app-nav .brand { gap: 9px; }
+  .brand .wordmark { width: 93px; }
+  .brand b { font-size: 16px; padding-inline-start: 10px; }
+}
+@media (max-width: 38rem) {
+  .scores > div { grid-template-columns: 1fr 6em 1em; }
+  .scores > div > span { grid-column: 1/-1; margin-block-start: var(--space-xs); }
+  .band .live .do { flex: 1 1 100%; }
+}
+
+.scores select.input { appearance: auto; cursor: pointer; }
+.handoff { font-size: var(--text-app-sm); margin-block: var(--space-xs) var(--space-sm); }

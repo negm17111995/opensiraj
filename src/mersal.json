@@ -1,29 +1,29 @@
 {
   "engine": "0.2.0",
-  "base": "https://github.com/negm17111995/opensiraj/releases/download/v0.5.0/",
+  "base": "https://github.com/negm17111995/opensiraj/releases/download/v0.5.1/",
   "assets": {
     "darwin-arm64": {
-      "name": "mersal-engine-0.5.0-darwin-arm64",
+      "name": "mersal-engine-0.5.1-darwin-arm64",
       "sha256": "a2b8d9198aa02fe053fbe98245bfd25c4072c57c252ce719068863631d0b1f77",
       "size": 12061680
     },
     "darwin-x64": {
-      "name": "mersal-engine-0.5.0-darwin-x64",
+      "name": "mersal-engine-0.5.1-darwin-x64",
       "sha256": "5da9475aea806a35d5d9de29d8580387230d49ac2158b494ca2cfafd52e85e9d",
       "size": 12603616
     },
     "linux-arm64": {
-      "name": "mersal-engine-0.5.0-linux-arm64",
+      "name": "mersal-engine-0.5.1-linux-arm64",
       "sha256": "5427aba211a96819d6f2c5a50eaba58d8cd5b9823939b222bb99759ce285a35e",
       "size": 12977688
     },
     "linux-x64": {
-      "name": "mersal-engine-0.5.0-linux-x64",
+      "name": "mersal-engine-0.5.1-linux-x64",
       "sha256": "6fbd2f3d5c58e48822683026fb3692f0859674e5a4379f9728e6aead1a4b991c",
       "size": 13986776
     },
     "win32-x64": {
-      "name": "mersal-engine-0.5.0-win32-x64.exe",
+      "name": "mersal-engine-0.5.1-win32-x64.exe",
       "sha256": "d04db5598a4ee014748e051ac0a94f6cc0c013e68d451c4fb5d7831e61ec6e4a",
       "size": 15467008
     }

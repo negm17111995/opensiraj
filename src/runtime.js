@@ -95,7 +95,7 @@ async function browser(binary) {
 export async function setup(file) {
   const binary=process.env.KASHAF_ENGINE && !file ? resolve(process.env.KASHAF_ENGINE) : await install(file);
   if(!existsSync(binary)) throw Error('Engine executable not found');
-  const env={...process.env,KASHAF_NODE:process.execPath,KASHAF_UI:join(root,'ui'),EYE_BROWSER:await browser(binary)};
+  const env={...process.env,KASHAF_NODE:process.execPath,KASHAF_MERSAL_CLI:join(root,'src','cli.js'),KASHAF_UI:join(root,'ui'),EYE_BROWSER:await browser(binary)};
   return {binary,env};
 }
 function compatible(data) {

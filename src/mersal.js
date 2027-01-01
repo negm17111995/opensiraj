@@ -48,10 +48,12 @@ async function health(){
   const h=await fetch(at+'/health',{redirect:'error',signal:AbortSignal.timeout(3000)}).then(r=>r.json()).catch(()=>null);
   if(h?.product!=='Mersal')return false;
   if(h.version!==manifest.engine)throw Error('Another version of Mersal is open. Quit it, then try again.');
+  const page=await fetch(at+'/',{redirect:'error',signal:AbortSignal.timeout(3000)}).then(r=>r.text());
+  if(!page.includes('<title>Mersal by OpenSiraj</title>')||!page.includes('lang="en"')) throw Error('Quit the older Mersal app, then try again.');
   origin=at;
   return true;
 }
-async function start(){
+export async function startMersal(){
   if(await health())return;
   const binary=await installMersal();
   // Mersal finds Kashaf by itself. It is told where only when this one keeps its own folder.
@@ -70,7 +72,7 @@ async function start(){
 }
 export async function mersal(op,args={}){
   if(!['status','draft','inbox','reply','meeting','import','open'].includes(op))throw Error('Review this action in Mersal');
-  if(!starting)starting=start().finally(()=>{starting=undefined});
+  if(!starting)starting=startMersal().finally(()=>{starting=undefined});
   await starting;
   if(op==='open'){
     const exe=process.platform==='win32'?'explorer.exe':process.platform==='darwin'?'open':'xdg-open';

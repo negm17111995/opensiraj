@@ -12,7 +12,7 @@ The MCP server, desktop UI, CLI, SDK, installer, exports, examples and tests are
 
 ## Connect your agent
 
-Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor install links, the [Claude Desktop bundle](https://github.com/negm17111995/opensiraj/releases/download/v0.5.0/opensiraj-0.5.0.mcpb) and a copyable configuration. Choose one connection.
+Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor install links, the [Claude Desktop bundle](https://github.com/negm17111995/opensiraj/releases/download/v0.5.1/opensiraj-0.5.1.mcpb) and a copyable configuration. Choose one connection.
 
 | Connection | How it runs |
 |---|---|
@@ -23,7 +23,7 @@ Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor i
 For npx, use Node.js 22.13+ with npm. The first native action can take a few minutes. If the host times out during a large download, run setup in a terminal first.
 
 ```sh
-npx --yes --ignore-scripts https://github.com/negm17111995/opensiraj/releases/download/v0.5.0/opensiraj-0.5.0.tgz install
+npx --yes --ignore-scripts https://github.com/negm17111995/opensiraj/releases/download/v0.5.1/opensiraj-0.5.1.tgz install
 ```
 
 Try asking your agent to preview dental clinics in Dubai. Confirm the area, then ask for five named contacts within 20 MB and review the evidence for each contact.
@@ -36,7 +36,7 @@ In Claude Code or another agent with local command access, ask it to open Kashaf
 
 ## Desktop interface
 
-Download the [universal client ZIP](https://github.com/negm17111995/opensiraj/releases/download/v0.5.0/opensiraj-0.5.0.zip) or clone this repository.
+Download the [universal client ZIP](https://github.com/negm17111995/opensiraj/releases/download/v0.5.1/opensiraj-0.5.1.zip) or clone this repository.
 
 Install Node.js 22.13+ or 24. Extract the ZIP if applicable and open a terminal in the folder containing package.json.
 
@@ -58,6 +58,24 @@ Setup installs the pinned dependencies and checks the matching engine archive ag
 These are build targets. Hardware testing varies by release. macOS and Windows may require trust approval for unsigned builds. Mobile devices and 32-bit systems are unsupported. No hosted endpoint or OpenSiraj account is required.
 
 The installer fetches the pinned engine from OpenSiraj’s GitHub release when a local bundle is unavailable. For an offline engine source, place the matching **engine archive** in a local `engines/` directory or set `KASHAF_BUNDLE_DIR` to the folder containing it. Keep the archive out of commits. For a managed mirror, set `KASHAF_RELEASE_URL` to the HTTPS directory with the matching release assets. A local binary can be selected with `KASHAF_ENGINE`. Run `npm run setup` from a fresh version to upgrade. Existing engine versions remain in separate directories. Close older sessions first. Back up the data folder while the engine is stopped.
+
+## Continue a search and review the results
+
+Kashaf saves each verified lead. If an area gives an inconclusive answer, the search moves on. When the available areas run out, the dashboard shows **Finished** and a count of skipped areas, even if the goal was higher. A required wait applies to the affected source. Other available sources can continue.
+
+- Choose **Find more** on the same search to increase the goal from the saved count. For example, adding 100 to 86 ready leads sets a target of 186. Untried areas come first. Skipped areas are eligible for another attempt. The requested number depends on available results.
+- **Company signs** requires all selected signs. **Email scores** lets you compare any of the six primary address scores against a percentage. Leave unused fields blank. Unknown scores never match numerical filters.
+- **Add filtered to Ready** includes all matching pages of the current search and skips companies already in Ready. The manual flag is separate from evidence and delivery checks. A manual selection never authorizes email.
+- **Write to them with Mersal** opens the English dashboard for the search. For a specific selection, export CSV and import that file into Mersal.
+
+For example, use the following commands with a local checkout. Substitute your search ID for 1.
+
+```sh
+node src/cli.js resume 1 --add 100 --add-mb 30
+node src/cli.js leads 1 --signals ads,hiring --score company:ge:90 --score exists:gt:80
+```
+
+The SDK and Code Mode accept score rules like `{key:"company", op:"ge", value:90}` in the `scores` array. The keys are `valid`, `exists`, `company`, `person`, `fresh` and `purpose`. Use `ge`, `gt`, `le`, `lt` or `eq` to compare a score. Use `add` and `add_mb` for increases, or `limit` and `megabytes` to set new totals.
 
 ## Cloudflare Code Mode
 

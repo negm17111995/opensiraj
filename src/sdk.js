@@ -39,13 +39,21 @@ export class Kashaf {
   }
   status(id) { return this.request('orders/'+integer(id)); }
   stop(id) { return this.request('orders/'+integer(id)+'/stop',{}); }
-  resume(id, {limit,megabytes}={}) {
+  resume(id, {limit,megabytes,add,add_mb}={}) {
     if (limit != null) integer(limit,1,10000);
     if (megabytes != null) integer(megabytes,1,5000);
-    return this.request('orders/'+integer(id)+'/go',{want:limit,megabytes});
+    if (add != null) integer(add,1,10000);
+    if (add_mb != null) integer(add_mb,1,5000);
+    if ((limit != null && add != null) || (megabytes != null && add_mb != null)) throw Error('Choose a total or an increase for each limit');
+    return this.request('orders/'+integer(id)+'/go',{want:limit,megabytes,add,add_mb});
   }
-  async leads({id, grades=['full','ready'], limit=50, offset=0, words=''}) {
+  async leads({id, grades=['full','ready'], limit=50, offset=0, words='', signals=[], scores=[]}) {
     const query = new URLSearchParams({order:integer(id),grades:grades.join(','),limit:integer(limit,1,200),skip:integer(offset,0),words});
+    if (signals.length) query.set('signals',signals.join(','));
+    if (scores.length) query.set('scores',scores.map(({key,op,value})=>{
+      if (!['valid','exists','company','person','fresh','purpose'].includes(key) || !['ge','gt','le','lt','eq'].includes(op)) throw Error('Invalid email score filter');
+      return [key,op,integer(value,0,100)].join(':');
+    }).join(','));
     return this.request('leads?'+query);
   }
   // With an order it is the person chosen for that order.
