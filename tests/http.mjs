@@ -16,8 +16,8 @@ try{
     const nonce=policy.match(/script-src 'nonce-([^']+)'/)[1];
     assert.ok(html.includes('<style nonce="'+nonce+'">'));
     assert.ok(html.includes('<script nonce="'+nonce+'">'));
-    for(const asset of ['archivo.woff2','alexandria-arabic.woff2'])assert.ok(html.includes('/fonts/'+asset));
-    for(const selector of ['class="logo"','class="lamp"','id="connect"','id="dashboard"','href="http://127.0.0.1:4748/"','data-language'])assert.ok(html.includes(selector),selector);
+    assert.ok(html.includes('/fonts/archivo.woff2'));
+    for(const selector of ['class="logo"','class="lamp"','id="connect"','id="dashboard"','href="http://127.0.0.1:4748/"'])assert.ok(html.includes(selector),selector);
     assert.ok(html.includes([launch.command,...launch.args,'open'].join(' ')));
   }
   await client.connect(new StreamableHTTPClientTransport(url));
@@ -42,7 +42,7 @@ try{
   const setup=await ask('execute',{code:'async () => codemode.setup_guide({})'});
   assert.deepEqual(setup.open,{command:launch.command,args:[...launch.args,'open']});
   assert.deepEqual(setup.localMcp.mcpServers.opensiraj,launch);
-  const code='async () => codemode.preview_search({trades:["عيادات أسنان"],places:["Cairo"]})';
+  const code='async () => codemode.preview_search({trades:["cafés"],places:["London"]})';
   const plan=await ask('execute',{code});
   assert.equal(plan.state,'local_execution_required');
   assert.equal(plan.executed,false);

@@ -89,6 +89,7 @@ button, input { font: inherit; }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-md); }
 .tools .with-icon { flex: 1 1 220px; max-width: 340px; margin-inline-start: auto; }
 .tools .input { min-height: var(--touch); }
+.takes { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 .choice b { font-variant-numeric: tabular-nums; }
 .found > .fold { margin-block-start: var(--space-xs); }
 .leads { margin-block-start: var(--space-md); table-layout: fixed; }
@@ -127,6 +128,28 @@ button, input { font: inherit; }
 .sheet .sure { color: var(--color-ok); }
 .sheet .unsure { color: var(--color-warn); }
 .sheet blockquote { margin: 0; color: var(--color-ink-2); }
+.sheet .pattern { margin-block-start: var(--space-sm); font-size: var(--text-app-sm); }
+.sheet .rows .fold > summary { min-height: 32px; font-size: var(--text-app-sm); }
+/* One line for each question, a bar for its answer, and under them why. */
+.marks { display: grid; gap: var(--space-sm); margin: 0; padding: var(--space-2xs) 0 var(--space-xs); list-style: none; }
+.marks li { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr) 5.5rem; gap: 0 var(--space-sm); align-items: center; font-size: var(--text-app-sm); }
+.marks i { position: relative; display: block; height: 8px; background: var(--color-rule); }
+.marks i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 1%); background: var(--color-ink); }
+.marks b { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.marks small { grid-column: 1 / -1; }
+
+/* ---------- what each source is worth ---------- */
+.sources { display: grid; gap: var(--space-md); align-content: start; }
+.sources h2 { font-family: var(--font-display); font-size: var(--text-app-title); line-height: 1.35; font-weight: var(--weight-display); font-stretch: var(--open); }
+.sources > p { max-width: 70ch; }
+.sources .leads th:nth-child(n) { width: 11%; }
+.sources .leads th:first-child { width: auto; }
+.sources .leads .n { text-align: end; }
+.sources .unsure { color: var(--color-warn); }
+.sources .market td { padding-block: var(--space-2xs); border: 0; color: var(--color-ink-2); font-size: var(--text-app-sm); }
+.sources .market td:first-child { padding-inline-start: var(--space-md); }
+.leads .unsure, .from .unsure { display: block; color: var(--color-warn); font-size: var(--text-app-sm); }
+#worth[aria-current] { text-decoration: underline; text-underline-offset: 0.3em; }
 
 .say { position: fixed; inset-block-end: var(--space-lg); inset-inline: 0; z-index: var(--z-tooltip); display: grid; justify-items: center; pointer-events: none; }
 .say .toast { opacity: 0; transform: translateY(8px); transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
@@ -159,6 +182,10 @@ button, input { font: inherit; }
   .leads td { padding: 0 !important; border: 0; }
   .leads td + td { margin-block-start: var(--space-2xs); }
   .leads td:empty { display: none; }
+  /* The heads of the columns are gone here, so each number carries its own. */
+  .sources .leads .n { display: flex; justify-content: space-between; gap: var(--space-sm); }
+  .sources .leads .n::before { content: attr(data-title); color: var(--color-muted); }
+  .sources .leads .none { display: none; }
   .band .live { flex-wrap: wrap; }
   .band .live p { flex: 1 1 70%; }
   .sheet { padding-inline: var(--space-md); }

@@ -29,11 +29,12 @@ export class Kashaf {
   async preview({trades, places, except=[]}) {
     return this.request('resolve', {trades,places,except});
   }
-  async search({trades, places, except=[], limit=25, megabytes=30, phone_ok=false, signals=[]}) {
+  // `sells` is what you offer them, in your own words: it decides who in a company comes first.
+  async search({trades, places, except=[], limit=25, megabytes=30, phone_ok=false, signals=[], sells=''}) {
     integer(limit,1,10000); integer(megabytes,1,5000);
     const resolved = await this.preview({trades,places,except});
     const {id} = await this.request('orders',{trades:resolved.trades.map(t=>t.id),
-      area:resolved.area,want:limit,megabytes,phone_is_enough:phone_ok,signals});
+      area:resolved.area,want:limit,megabytes,phone_is_enough:phone_ok,signals,...(sells?{sells}:{})});
     return {id, ...resolved};
   }
   status(id) { return this.request('orders/'+integer(id)); }
@@ -47,8 +48,9 @@ export class Kashaf {
     const query = new URLSearchParams({order:integer(id),grades:grades.join(','),limit:integer(limit,1,200),skip:integer(offset,0),words});
     return this.request('leads?'+query);
   }
-  async evidence(id) {
-    return this.request('leads/'+integer(id));
+  // With an order it is the person chosen for that order.
+  async evidence(id, order) {
+    return this.request('leads/'+integer(id)+(order?'?order='+integer(order):''));
   }
   async all(options) {
     const rows=new Map();

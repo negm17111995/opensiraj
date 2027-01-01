@@ -1,6 +1,6 @@
 # OpenSiraj MCP
 
-Connect your agent to OpenSiraj tools. The first tool, **Kashaf**, lets you find businesses by activity and place, check the source of a contact and export a shortlist. Use the local web interface, JavaScript SDK, terminal or an MCP client. [دليل الاستخدام بالعربية](README.ar.md)
+Connect your agent to OpenSiraj tools. The first tool, **Kashaf**, lets you find businesses by activity and place, check the source of a contact and export a shortlist. Use the local web interface, JavaScript SDK, terminal or an MCP client.
 
 The MCP server, desktop UI, CLI, SDK, installer, exports, examples and tests are open source under MIT. Kashaf and Mersal use separately distributed proprietary Rust engines. Search processing and storage run on your computer. You can build and test this client without the engine.
 
@@ -12,7 +12,7 @@ The MCP server, desktop UI, CLI, SDK, installer, exports, examples and tests are
 
 ## Connect your agent
 
-Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor install links, the [Claude Desktop bundle](https://github.com/negm17111995/opensiraj/releases/download/v0.4.0/opensiraj-0.4.0.mcpb) and a copyable configuration. Choose one connection.
+Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor install links, the [Claude Desktop bundle](https://github.com/negm17111995/opensiraj/releases/download/v0.5.0/opensiraj-0.5.0.mcpb) and a copyable configuration. Choose one connection.
 
 | Connection | How it runs |
 |---|---|
@@ -23,10 +23,10 @@ Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor i
 For npx, use Node.js 22.13+ with npm. The first native action can take a few minutes. If the host times out during a large download, run setup in a terminal first.
 
 ```sh
-npx --yes --ignore-scripts https://github.com/negm17111995/opensiraj/releases/download/v0.4.0/opensiraj-0.4.0.tgz install
+npx --yes --ignore-scripts https://github.com/negm17111995/opensiraj/releases/download/v0.5.0/opensiraj-0.5.0.tgz install
 ```
 
-Try asking your agent to preview dental clinics in Alexandria, Egypt. Confirm the area, then ask for five named contacts within 20 MB and review the evidence for each contact.
+Try asking your agent to preview dental clinics in Dubai. Confirm the area, then ask for five named contacts within 20 MB and review the evidence for each contact.
 
 ## View results in the local dashboard
 
@@ -36,7 +36,7 @@ In Claude Code or another agent with local command access, ask it to open Kashaf
 
 ## Desktop interface
 
-Download the [universal client ZIP](https://github.com/negm17111995/opensiraj/releases/download/v0.4.0/opensiraj-0.4.0.zip) or clone this repository.
+Download the [universal client ZIP](https://github.com/negm17111995/opensiraj/releases/download/v0.5.0/opensiraj-0.5.0.zip) or clone this repository.
 
 Install Node.js 22.13+ or 24. Extract the ZIP if applicable and open a terminal in the folder containing package.json.
 
@@ -64,14 +64,14 @@ The installer fetches the pinned engine from OpenSiraj’s GitHub release when a
 The default client offers two tools. To see the current OpenSiraj tool catalog, call `execute` with `async () => codemode.list_tools({})`. Call `search` with an empty object for the full catalog or a query such as `{"query":"leads"}`. Call `execute` with a code string, for example
 
 ```js
-async () => codemode.preview_search({trades:["عيادات أسنان"],places:["Alexandria, Egypt"]})
+async () => codemode.preview_search({trades:["dental clinics"],places:["Dubai"]})
 ```
 
 After approval you can combine starting a search and checking its progress.
 
 ```js
 async () => {
-  const job = await codemode.search_businesses({trades:["dentist"], places:["Cairo"], limit:5, megabytes:20});
+  const job = await codemode.search_businesses({trades:["dentist"], places:["London"], limit:5, megabytes:20});
   return await codemode.get_search_status({id:job.id});
 }
 ```
@@ -85,18 +85,28 @@ For compatibility, launching `node src/server.js` directly also lists the indivi
 | Tools | Purpose |
 |---|---|
 | list_tools, setup_guide | Discover OpenSiraj tools and client prerequisites |
-| preview_search | Resolve translations, activity and location locally |
+| preview_search | Resolve the activity and the location locally |
 | search_businesses | Start an order and return its ID |
 | get_search_status, stop_search, resume_search | Check progress or pause and continue |
 | get_leads, find_decision_makers | Page through results and named contacts |
 | get_lead_evidence | Inspect the evidence for one company ID |
 | export_leads | Return a page of JSON or CSV inline |
 
-The default target is 25 named contacts with email on a domain that accepts mail. Allow phone contacts with `phone_ok`. Domain checks cannot prove that an individual mailbox exists. Candidate names drawn only from signage, page order or email text require review. In-flight requests can take usage above the chosen budget. A stopped source may need time before a search can continue.
+The default target is 25 named contacts with email on a domain that accepts mail. Allow phone contacts with `phone_ok`.
+
+Say what you offer with `sells`, in your own words. Marketing services go to whoever leads marketing, accounting software to whoever leads the money, and where nobody does, to whoever runs the company.
+
+```js
+async () => codemode.search_businesses({trades:["dentist"], places:["Dubai"], sells:"marketing services"})
+```
+
+Each address comes with six separate scores from 0 to 100: whether its domain takes mail, whether the mailbox exists, whether it belongs to the company, whether it belongs to that person, how recent the evidence is, and how well it suits what you offer. An empty score means that nobody knows. An address that could belong to more than one person is given to none of them.
+
+Domain checks cannot prove that an individual mailbox exists. Candidate names drawn only from signage, page order or email text require review. In-flight requests can take usage above the chosen budget. A stopped source may need time before a search can continue.
 
 ## Mersal
 
-Launch the [Mersal dashboard](mersal/README.md) with `node src/main.js mersal` or ask your agent to open it. Import a Kashaf order, review address checks, prepare branded email sequences and manage replies and meetings. Set up SMTP and IMAP locally. The agent can save drafts. Sending requires review in the local dashboard.
+Launch [Mersal](mersal/README.md) with `node src/main.js mersal`, ask your agent to open it, or press **Write to them with Mersal** on a search in Kashaf. Type your email address and Mersal finds your mail servers. It brings the search in, checks every address, writes first messages and follow-ups, and sorts the answers. The agent can save drafts. Sending requires your approval in the local dashboard.
 
 | Actions | Purpose |
 |---|---|
@@ -111,8 +121,8 @@ The Mersal UI, optional self-hosted form and opt-out relay and client integratio
 
 ```sh
 node src/cli.js doctor
-node src/cli.js preview --trade "عيادات الأسنان" --in Cairo
-node src/cli.js search --trade dentist --in Alexandria --limit 5 --mb 20 --phone
+node src/cli.js preview --trade "dental clinics" --in Dubai
+node src/cli.js search --trade dentist --in London --sells "marketing services" --limit 5 --mb 20 --phone
 node src/cli.js status 1
 node src/cli.js leads 1 --grades full,ready,call
 node src/cli.js export 1 --format csv --out contacts.csv
@@ -125,7 +135,7 @@ Replace 1 with the order ID returned by search. Export defaults to full and read
 ```js
 import { local } from './src/sdk.js';
 const client = await local();
-console.log(await client.preview({trades:['dental clinics'],places:['Cairo']}));
+console.log(await client.preview({trades:['dental clinics'],places:['London']}));
 ```
 
 ## Data and privacy

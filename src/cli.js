@@ -7,8 +7,8 @@ import {setup,open,ensure} from './runtime.js';
 const usage=`OpenSiraj MCP · Kashaf + Mersal
   opensiraj mersal
   opensiraj install [engine.tgz] | update [engine.tgz] | doctor | open | mcp | run (Code Mode from stdin)
-  opensiraj preview --trade "عيادات الأسنان" --in Alexandria
-  opensiraj search --trade dentist --in Cairo [--limit 25] [--mb 30] [--phone]
+  opensiraj preview --trade "dental clinics" --in Dubai
+  opensiraj search --trade dentist --in London [--sells "marketing services"] [--limit 25] [--mb 30] [--phone]
   opensiraj status ID | stop ID | resume ID [--limit 50] [--mb 60]
   opensiraj leads ID [--grades full,ready,call] | evidence COMPANY_ID
   opensiraj export ID --format csv|json --out FILE [--grades full,ready,call]
@@ -17,7 +17,7 @@ Repeat --trade and --in for more. Searches use this device and its internet conn
 Local operations prepare the proprietary engine and browser automatically.`;
 const string={type:'string'},many={...string,multiple:true};
 try {
-  const {values:v,positionals:[command,id]}=parseArgs({allowPositionals:true,options:{in:many,trade:many,except:many,limit:string,mb:string,phone:{type:'boolean'},grades:string,out:string,format:string,help:{type:'boolean'}}});
+  const {values:v,positionals:[command,id]}=parseArgs({allowPositionals:true,options:{in:many,trade:many,except:many,limit:string,mb:string,phone:{type:'boolean'},sells:string,grades:string,out:string,format:string,help:{type:'boolean'}}});
   const api=await local();
   const emit=x=>console.log(JSON.stringify(x,null,2));
   const limits={limit:v.limit===undefined?undefined:Number(v.limit),megabytes:v.mb===undefined?undefined:Number(v.mb)};
@@ -42,7 +42,7 @@ try {
     case 'doctor':emit(await ensure(api));break;
     case 'search':case 'preview':
       if(!v.trade?.length || !v.in?.length)throw Error('Supply --trade and --in');
-      emit(await api[command]({trades:v.trade,places:v.in,except:v.except,phone_ok:v.phone,...limits}));break;
+      emit(await api[command]({trades:v.trade,places:v.in,except:v.except,phone_ok:v.phone,sells:v.sells,...limits}));break;
     case 'status':case 'stop':case 'evidence':emit(await api[command](Number(id)));break;
     case 'resume':emit(await api.resume(Number(id),limits));break;
     case 'leads':emit(await api.leads({...filter,limit:limits.limit}));break;

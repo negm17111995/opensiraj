@@ -9,6 +9,7 @@ const el = (tag, set = {}, ...inside) => {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(set)) {
     if (key.startsWith("on")) node.addEventListener(key.slice(2), value);
+    else if (key === "style") node.style.cssText = value; // the page's own rules refuse it as an attribute
     else if (value !== false && value != null) node.setAttribute(key, value === true ? "" : value);
   }
   node.append(...inside.flat(3).filter((x) => x != null && x !== false && x !== ""));
@@ -155,14 +156,23 @@ const lookPlaces = async (typed) => {
   const far = { label: `“${typed}”`, beside: "look for it on the open map", then: () => ask(`places/far?q=${encodeURIComponent(typed)}`) };
   return [...world ? [WORLD] : [], ...hits, ...typed.length > 2 ? [far] : []];
 };
+/** What is sold decides who is looked for. Left empty, it is whoever runs the company. */
+const lookSells = async (typed) => {
+  const all = known.sells.map((one) => ({ ...one, id: one.label, beside: `looks first for ${one.first}` }));
+  if (!typed) return all;
+  const hit = await ask(`sells?q=${encodeURIComponent(typed)}`);
+  const near = all.filter((one) => one.label.includes(typed.toLowerCase()) && one.label !== typed.toLowerCase());
+  return [{ id: typed, label: typed, beside: `looks first for ${hit.known ? hit.first : "whoever runs the company"}` }, ...near];
+};
 const lookCountries = async (typed) => (typed ? (await findPlaces(typed)).filter((hit) => hit.countries) : []);
 
-const draft = { trades: [], places: [], except: [], want: 50, megabytes: 30, signals: [], phone: false };
+const draft = { trades: [], places: [], except: [], sells: known?.orders[0]?.spec.sells ? [{ id: known.orders[0].spec.sells, label: known.orders[0].spec.sells }] : [], want: 50, megabytes: 30, signals: [], phone: false };
 const codes = (places) => [...new Set(places.flatMap((p) => p.countries ?? []))];
 const spec = () => ({
   trades: draft.trades.map((t) => t.id),
   area: { world: draft.places.some((p) => p.world), countries: codes(draft.places), cities: draft.places.filter((p) => p.city).map((p) => p.city), except: codes(draft.except) },
   want: draft.want || null, megabytes: draft.megabytes || null, signals: draft.signals, phone_is_enough: draft.phone,
+  sells: draft.sells[0]?.id ?? "",
 });
 
 const newOrder = () => {
@@ -178,7 +188,7 @@ const newOrder = () => {
     const change = (all) => { draft[key] = all; paint(); };
     const take = (hit, left) => {
       if (hit.place) return places.take(hit.place, true);
-      const rest = draft[key].filter((had) => !same(had, hit) && !had.world && !hit.world);
+      const rest = draft[key].filter((had) => !same(had, hit) && !had.world && !hit.world && key !== "sells");
       change([...rest, hit]);
       if (hit.world && !left) $("#find-except").focus();
     };
@@ -186,7 +196,7 @@ const newOrder = () => {
     const paint = () => {
       chips.replaceChildren(...draft[key].map((one) => el("button", { type: "button", class: "chip", "aria-label": `Remove ${one.label}`, onclick: () => { change(draft[key].filter((x) => x !== one)); typing[0].focus(); } }, one.said ?? one.label, icon("close"))));
       typing[0].placeholder = draft[key].length ? "and" : hint;
-      typing[0].parentElement.hidden = draft[key].some((had) => had.world);
+      typing[0].parentElement.hidden = draft[key].some((had) => had.world) || (key === "sells" && draft.sells.length > 0);
       refresh();
     };
     box.append(chips, el("span", { class: "slot" }, ...typing));
@@ -210,7 +220,8 @@ const newOrder = () => {
     const everywhere = draft.places.some((p) => p.world);
     if (!everywhere) draft.except = [];
     without.hidden = !everywhere;
-    (everywhere ? except : places).lastChild.append(mark);
+    // The sentence ends after what is sold: behind its name, or behind the box that still waits for one.
+    (draft.sells.length ? sells.firstChild : sells.lastChild)?.append(mark);
     form.classList.toggle("whole", whole());
     go.disabled = !whole();
     price();
@@ -229,15 +240,16 @@ const newOrder = () => {
     if (left) { say(`Pick “${left.value.trim()}” from the list first`); left.focus(); } else if (whole()) send();
   } });
   const trades = slot("trades", "find-trade", "type of business", lookTrades), places = slot("places", "find-place", "city or country", lookPlaces);
+  const sells = slot("sells", "find-sells", "anything", lookSells);
   slot("except", "find-except", "country", lookCountries, except);
   form.append(
-    el("h2", { class: "sentence" }, ...[["Find me", trades], ["in", places]].map(([word, box]) => el("span", { class: "part" }, el("span", {}, word), box)), without),
+    el("h2", { class: "sentence" }, ...[["Find me", trades], ["in", places]].map(([word, box]) => el("span", { class: "part" }, el("span", {}, word), box)), without, el("span", { class: "part" }, el("span", {}, "to sell them"), sells)),
     el("div", { class: "limits" }, "Stop at", count("want", "How many ready"), "ready, or at", count("megabytes", "How many megabytes"), "MB"),
     el("div", { class: "more-set" }, phone, el("details", { class: "fold" }, el("summary", {}, picked), el("p", {}, "One of the signs you pick is enough."), signs)),
     el("div", { class: "start" }, go, cost),
-    known.extra && el("small", { class: "muted" }, "Searches run on this device and send business types and locations to external map services, directories and company websites."),
+    ...(known.extra ? [el("small", { class: "muted" }, "Searches run on this device and send business types and locations to external map services, directories and company websites.")] : []),
   );
-  [trades, places, except].forEach((box) => box.paint());
+  [trades, places, except, sells].forEach((box) => box.paint());
 
   /** The full stop leaves the button and lands at the end of the sentence. That is the yes. */
   const land = async () => {
@@ -271,6 +283,9 @@ const newOrder = () => {
   if (matchMedia("(min-width: 60rem)").matches) $("#find-trade").focus();
 };
 
+/** In a table a source goes by its name alone: `the open map` is `Open map`. */
+const bare = (label) => up(label.replace(/^(the|an?) /, ""));
+
 // ---------------------------------------------------------------- one order: the work, then the people
 
 const GRADES = [["ready", "Ready", ["full", "ready"]], ["call", "Name and phone", ["call"]], ["unnamed", "Needs review", ["no_name", "phone_only"]], ["all", "All", []]];
@@ -280,7 +295,7 @@ const TITLES = {
   "on the sign": "Named on the sign", "name on the door": "The place carries their name", "only practitioner on the site": "The only name on their website",
   "first practitioner on the site": "The first name on their website, likely the owner", "name in the address": "Named in the email address", operator: "Runs the place",
 };
-const job = (role, title) => TITLES[title] ?? known.jobs[role];
+const job = (role, title, said) => TITLES[title] ?? (said ? said[0].toUpperCase() + said.slice(1) : known.jobs[role]);
 /** Names keep their own direction, so an Arabic one never pulls the words around it with it. */
 const name = (text) => el("bdi", {}, text);
 const within = (text) => `\u2068${text}\u2069`;
@@ -292,9 +307,9 @@ const whose = (mail, theirs, domain) => theirs ? "their own email" : mail.desk |
 const SURE = { printed: "published", confirmed: "confirmed", old: "published in the past", likely: "likely, from how the company writes its emails", guess: "a guess, do not send to it" };
 const LINES = { mobile: "mobile", landline: "landline", line: "phone", service: "service line", other: "" };
 
-const row = (lead) => el("tr", { onclick: (e) => { if (!e.target.closest("a")) openLead(lead.id); } },
-  el("td", {}, el("button", { type: "button", class: "open-lead", "data-lead": lead.id }, name(lead.name)), el("small", {}, listed([lead.trade_name, place(lead)]))),
-  el("td", {}, lead.person ? [el("b", {}, name(lead.person)), el("small", {}, job(lead.role, lead.title))]
+const row = (lead) => el("tr", { onclick: (e) => { if (!e.target.closest("a")) openLead(lead.id, lead.order_id); } },
+  el("td", {}, el("button", { type: "button", class: "open-lead", "data-lead": lead.id }, name(lead.name)), el("small", {}, listed([lead.fits === false ? "Its own site speaks of another trade" : lead.trade_name, place(lead)]))),
+  el("td", {}, lead.person ? [el("b", {}, name(lead.person)), el("small", {}, listed([job(lead.role, lead.title, lead.job), lead.fit?.toLowerCase()]))]
     : lead.candidate && [name(lead.candidate), el("small", {}, "Candidate · role unconfirmed")]),
   el("td", {}, lead.email && [el("b", { class: lead.email_is_theirs ? "ltr theirs" : "ltr" }, address(lead.email)), el("small", {}, listed([whose({ address: lead.email, desk: lead.desk }, lead.email_is_theirs, lead.domain), lead.proof !== "printed" && SURE[lead.proof]]))]),
   el("td", {}, lead.phone && [el("b", { class: "ltr n" }, lead.phone_shown), el("small", {}, listed([lead.phone_is_theirs ? "their own number" : LINES[lead.phone_kind], lead.whatsapp && "WhatsApp"]))]));
@@ -328,7 +343,7 @@ const orderView = (order) => {
 
     const more = { want: want && Math.max(want, done) + 50, megabytes: megabytes && Math.max(megabytes, Math.ceil(bytes / 1e6)) + (done >= want ? 10 : 30) };
     const hit = want && done >= want, spent = megabytes && bytes >= megabytes * 1e6;
-    const left = sources.some((s) => s.waiting > 0) || counts.unread > 0;
+    const left = sources.some((s) => s.waiting > 0 || s.unanswered > 0) || counts.unread > 0;
     doing.replaceChildren(
       busy ? button("Stop", "line small", () => ask(`orders/${order.id}/stop`, {}).then(() => say("It finishes what it has in hand, then stops")).catch(tell), "pause")
         : !left ? "" : hit ? again("Find 50 more", more, "add") : spent ? again("Add 30 MB and continue", { want, megabytes: more.megabytes }) : again("Continue", { want, megabytes }));
@@ -352,6 +367,17 @@ const orderView = (order) => {
   const words = el("input", { class: "input", type: "search", placeholder: "Name, email or number", "aria-label": "Look through the leads", oninput: calm(200, () => { filter.words = words.value; read(); }) });
   const save = el("a", { class: "button line small", download: true }, icon("download"), "CSV");
   const saveJSON = el("a", { class: "button line small", download: true }, "JSON");
+  const write = button("Write to them with Mersal", "small", async () => {
+    // Opened at once: a browser lets no page open another one after a wait.
+    const tab = window.open("", "_blank");
+    if (tab) { tab.opener = null; tab.document.title = tab.document.body.textContent = "Opening Mersal"; }
+    write.disabled = true;
+    try {
+      const there = `${(await ask("mersal", {})).at}#contacts/${order.id}`;
+      if (tab) tab.location = there; else location.href = there;
+    } catch (e) { tab?.close(); tell(e); }
+    write.disabled = false;
+  });
   const signsFold = el("details", { class: "fold" }, el("summary", {}, "Company signs"), signs);
   const body = el("tbody"), table = el("table", { class: "table leads" }, el("thead", {}, el("tr", {}, ["Company", "Decision maker", "Email", "Phone"].map((name) => el("th", { scope: "col" }, name)))), body);
   const empty = el("div", { class: "nothing" }), next = el("div", { class: "after" });
@@ -380,7 +406,7 @@ const orderView = (order) => {
     total = got.total;
     save.href = `/api/export?${query(0)}`;
     saveJSON.href = `/api/export.json?${query(0)}`;
-    saveJSON.hidden = save.hidden = !total;
+    write.hidden = saveJSON.hidden = save.hidden = !total;
     table.hidden = !total;
     // Whoever stands on a line with the keyboard stays on it when the lines are drawn again.
     const held = body.contains(document.activeElement) && document.activeElement.dataset.lead;
@@ -399,11 +425,9 @@ const orderView = (order) => {
 
   // ---- where they came from
   const from = el("tbody");
-  /** In a table a source goes by its name alone: `the open map` is `Open map`. */
-  const bare = (label) => up(label.replace(/^(the|an?) /, ""));
   const rest = (seconds) => { const n = Math.ceil(seconds / 60); return `Resting for ${number(n)} minute${n === 1 ? "" : "s"}`; };
-  const paintSources = () => from.replaceChildren(...(order.sources ?? []).filter((s) => s.found || s.bytes || s.resting != null).map((s) => el("tr", {},
-    el("td", {}, bare(s.label), s.resting != null && el("small", { class: "muted" },
+  const paintSources = () => from.replaceChildren(...(order.sources ?? []).filter((s) => s.found || s.bytes || s.unanswered || s.resting != null).map((s) => el("tr", {},
+    el("td", {}, bare(s.label), s.changed && el("small", { class: "unsure" }, up(s.changed)), s.unanswered > 0 && el("small", { class: "muted" }, `${number(s.unanswered)} ${s.unanswered === 1 ? "question" : "questions"} got no answer`), s.resting != null && el("small", { class: "muted" },
       s.id === "extra" && s.why && ` ${s.why}`,
       ` ${rest(s.resting)} `, button("Try it now", "quiet small", () => ask(`sources/${s.id}/wake`, {}).then(() => { s.resting = null; paintSources(); }).catch(tell)))),
     el("td", { class: "n" }, number(s.found)), el("td", { class: "n" }, number(s.fresh)), el("td", { class: "n" }, size(s.bytes)))));
@@ -414,10 +438,11 @@ const orderView = (order) => {
     forget.lastChild.textContent = "Sure? The companies stay in your database. Delete it";
   }, "trash");
 
+  const sold = order.spec.sells && `To sell them ${order.spec.sells}, so it looks first for ${order.sells?.first ?? "whoever runs the company"}`;
   main.replaceChildren(
-    el("section", { class: "band night" }, line, el("h2", {}, asked(order), dot()), order.except.length > 0 && el("p", { class: "except" }, `Except ${and(order.except)}`),
+    el("section", { class: "band night" }, line, el("h2", {}, asked(order), dot()), sold && el("p", { class: "except" }, sold), order.except.length > 0 && el("p", { class: "except" }, `Except ${and(order.except)}`),
       order.spec.signals.length > 0 && el("p", { class: "except" }, `Only companies that show ${order.spec.signals.map((key) => `“${signalName[key]}”`).join(" or ")}`), reach, sums),
-    el("section", { class: "found" }, el("div", { class: "tools" }, grades, el("p", { class: "with-icon" }, icon("search"), words), save, saveJSON), signsFold, table, empty, next,
+    el("section", { class: "found" }, el("div", { class: "tools" }, grades, el("p", { class: "with-icon" }, icon("search"), words), el("div", { class: "takes" }, write, save, saveJSON)), signsFold, table, empty, next,
       el("details", { class: "fold from" }, el("summary", {}, "Where they came from"), el("table", { class: "table" }, el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Source"), ["Found", "New", "Data"].map((name) => el("th", { scope: "col", class: "n" }, name)))), from), forget)),
   );
   paint();
@@ -473,8 +498,12 @@ const signalWords = (key, value) => {
 };
 const STATES = { read: "was read", down: "does not open", guarded: "keeps programs out", kept_out: "asks programs not to read it", empty: "is still being built" };
 
-const openLead = async (id) => {
-  const lead = await ask(`leads/${id}`).catch(tell);
+/** Six questions about one address, each with its own answer. None of them stands for the others, so there is no sum. */
+const marks = (all) => el("ul", { class: "marks" }, all.map(({ name, score, why }) => el("li", {},
+  el("span", {}, name), el("i", { style: `--v:${score ?? 0}` }), el("b", {}, score == null ? "not known" : `${score}%`), el("small", {}, why))));
+
+const openLead = async (id, order) => {
+  const lead = await ask(`leads/${id}${order ? `?order=${order}` : ""}`).catch(tell);
   if (!lead) return;
   const about = (kind, value) => lead.proofs.filter((p) => p.kind === kind && p.value === value);
   const copy = (text) => button("Copy", "quiet small end", () => navigator.clipboard.writeText(text).then(() => say("Copied")));
@@ -486,6 +515,8 @@ const openLead = async (id) => {
     const from = names(p).flatMap((one) => about("person", one.name_key));
     return !(p.title === "on the sign" && from.every((proof) => proof.source === "sign")) && el("small", {}, origin(from));
   };
+  /** What keeps somebody from being written to, or what they are to this company. */
+  const stands = (p) => p.gone ? up(p.gone) : p.outside ? up(p.outside) : p.role === "candidate" ? "Not sure enough to write to by name" : p.town ? `Sits in ${p.town}` : "";
   const mobile = lead.phones.find((p) => p.number === lead.phone && p.kind === "mobile") ?? lead.phones.find((p) => p.whatsapp || p.kind === "mobile");
   const list = (title, items) => items.length > 0 && [el("h3", {}, title), el("ul", { class: "rows" }, items)];
 
@@ -501,21 +532,25 @@ const openLead = async (id) => {
   });
 
   sheet.replaceChildren(...[
-    el("div", { class: "top" }, el("div", {}, el("h2", {}, name(lead.person ?? lead.name)), el("p", { class: "muted" }, lead.person ? listed([job(lead.role, lead.title), within(lead.name)]) : listed([lead.trade_name, place(lead)]))),
+    el("div", { class: "top" }, el("div", {}, el("h2", {}, name(lead.person ?? lead.name)), el("p", { class: "muted" }, lead.person ? listed([job(lead.role, lead.title, lead.job), within(lead.name)]) : listed([lead.trade_name, place(lead)]))),
       el("button", { type: "button", class: "button round", "aria-label": "Close", onclick: () => sheet.close() }, icon("close"))),
     lead.evidence && el("p", { class: "muted" }, [
-      lead.evidence.decision_maker === "multiple_sources" ? "Name supported by multiple sources" :
-        lead.evidence.decision_maker === "single_source" ? "Name from one source" : "Decision maker unconfirmed",
+      lead.evidence.decision_maker === "multiple_sources" ? `Named by ${number(lead.person_sources)} sources that do not copy each other` :
+        lead.evidence.decision_maker === "single_source" ? "Named by one source" : "Decision maker unconfirmed",
+      lead.fit && `${lead.fit} for ${lead.sells_name}`,
       lead.evidence.contact.replaceAll("_", " "),
-      lead.evidence.email_domain_accepts_mail ? "Mail domain checked, individual mailbox unverified" : null
+      lead.evidence.mailbox_verified ? "Somebody answered from this mailbox" : lead.evidence.email_domain_accepts_mail ? "Mail domain checked, individual mailbox unverified" : null
     ].filter(Boolean).join(" · ")),
     el("div", { class: "do" }, lead.email && el("a", { class: "button small", href: `mailto:${lead.email}` }, icon("messages"), "Email"), lead.phone && el("a", { class: "button line small", href: `tel:${lead.phone}` }, icon("phone"), "Call"),
       mobile && outside(`https://wa.me/${mobile.number.slice(1)}`, "WhatsApp", "button line small"), lead.site && outside(lead.site, "Website", "button line small")),
     lead.permission === "ask_first" && el("div", { class: "notice warn" }, icon("alert"), el("p", {}, `The law in ${lead.country_said} asks for consent before marketing emails. Start with a question, not an offer.`)),
-    list("People and evidence", lead.people.filter((p) => !p.same_as).map((p) => el("li", {}, el("div", {}, el("b", {}, names(p).flatMap((one, i) => [i ? ", " : "", name(one.name)])), el("small", {}, listed([job(p.role, p.title), !TITLES[p.title] && p.title.toLowerCase() !== job(p.role)?.toLowerCase() && p.title && within(p.title)])), namedBy(p))))),
+    list("People and evidence", lead.people.filter((p) => !p.same_as).map((p) => el("li", {}, el("div", {}, el("b", {}, names(p).flatMap((one, i) => [i ? ", " : "", name(one.name)])), el("small", {}, listed([job(p.role, p.title, p.job), !TITLES[p.title] && p.title && p.title.toLowerCase() !== job(p.role, p.title, p.job)?.toLowerCase() && within(p.title), p.fit?.toLowerCase()])),
+      stands(p) && el("small", { class: p.town && !p.gone && !p.outside && p.role !== "candidate" ? "" : "unsure" }, stands(p)), namedBy(p))))),
+    lead.pattern && el("p", { class: "muted pattern" }, `How they write their addresses: ${lead.pattern}.`),
     list("Emails", lead.emails.map((e) => el("li", {}, el("div", {}, el("b", { class: "ltr" }, address(e.address)),
       el("small", {}, listed([e.person_id && people.get(e.person_id) ? `belongs to ${within(people.get(e.person_id))}` : whose(e, false, lead.domain), e.receives === false && "the domain takes no mail", e.receives && "the domain takes mail"])),
-      el("small", { class: e.proof === "confirmed" ? "sure" : e.proof === "printed" ? "" : "unsure" }, e.proof === "printed" ? origin(about("email", e.address), true) : up(SURE[e.proof] ?? ""))), copy(e.address)))),
+      el("small", { class: e.proof === "confirmed" ? "sure" : e.proof === "printed" ? "" : "unsure" }, e.proof === "printed" ? origin(about("email", e.address), true) : up(SURE[e.proof] ?? "")),
+      e.marks && el("details", { class: "fold", open: e.address === lead.email }, el("summary", {}, "How sure it is"), marks(e.marks))), copy(e.address)))),
     list("Phone numbers", lead.phones.map((p) => el("li", {}, el("div", {}, el("b", { class: "ltr n" }, p.shown), el("small", {}, listed([people.get(p.person_id) && `belongs to ${within(people.get(p.person_id))}`, LINES[p.kind], p.whatsapp && "WhatsApp"])), el("small", {}, origin(about("phone", p.number), true))), copy(p.number)))),
     list("About the company", [
       el("li", {}, el("div", {}, el("b", {}, name(lead.name)), el("small", {}, listed([lead.trade_name, lead.address && within(lead.address), place(lead)])), lead.rating && el("small", {}, `Rated ${lead.rating}${lead.reviews ? ` by ${number(lead.reviews)} people` : ""}`))),
@@ -531,6 +566,41 @@ const openLead = async (id) => {
 };
 sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); });
 
+// ---------------------------------------------------------------- how good each source has been, everywhere it was asked
+
+const sourcesView = async () => {
+  const { sources } = await ask("sources").catch((e) => { tell(e); return { sources: [] }; });
+  const sum = (markets, what) => markets.reduce((all, m) => all + (m[what] ?? 0), 0);
+  /** Of so many, how many in a hundred. Of a few it says nothing. */
+  const part = (some, of) => (of < 5 ? "–" : `${Math.round((some / of) * 100)}%`);
+  const COLUMNS = ["Companies", "Right business", "Who decides", "Ready", "Answered", "Data"];
+  const cells = (markets) => {
+    const [read, mailed] = [sum(markets, "read"), sum(markets, "mailed")];
+    return [number(sum(markets, "found")), part(read - sum(markets, "astray"), read), part(sum(markets, "decides"), read), part(sum(markets, "ready"), read), part(sum(markets, "replied"), mailed), size(sum(markets, "bytes"))]
+      .map((words, i) => el("td", { class: words === "–" ? "n none" : "n", "data-title": COLUMNS[i] }, words));
+  };
+  const countries = [...new Map(sources.flatMap((s) => s.markets.map((m) => [m.country, m.country_name]))).entries()].filter(([code]) => code).sort((a, b) => a[1].localeCompare(b[1]));
+  let only = "", open = new Set();
+  const body = el("tbody");
+  const paint = () => body.replaceChildren(...sources.flatMap((s) => {
+    const markets = s.markets.filter((m) => !only || m.country === only);
+    if (!markets.length) return [];
+    const wide = open.has(s.id);
+    const turn = () => { wide ? open.delete(s.id) : open.add(s.id); paint(); $(`[data-source="${s.id}"]`, body).focus({ preventScroll: true }); };
+    return [
+      el("tr", { onclick: turn }, el("td", {}, el("button", { type: "button", class: "open-lead", "data-source": s.id, "aria-expanded": String(wide) }, bare(s.label)),
+        s.changed && el("small", { class: "unsure" }, up(s.changed))), cells(markets)),
+      ...wide ? markets.slice(0, 40).map((m) => el("tr", { class: "market" }, el("td", {}, listed([m.trade_name, m.city, m.country_name])), cells([m]))) : [],
+    ];
+  }));
+  const pick = countries.length > 1 && el("fieldset", { class: "choice" }, [["", "Everywhere"], ...countries].map(([code, label]) => el("label", {}, el("input", { type: "radio", name: "country", checked: code === only, onchange: () => { only = code; paint(); } }), el("span", {}, label))));
+  paint();
+  main.replaceChildren(el("section", { class: "found sources" }, el("h2", {}, "What each source is worth"),
+    el("p", { class: "muted" }, "Counted on this computer, search by search. The next search asks the better ones first, and a source that starts to answer differently is marked here."),
+    pick, sources.length ? el("table", { class: "table leads" }, el("thead", {}, el("tr", {}, el("th", { scope: "col" }, "Source"), COLUMNS.map((title) => el("th", { scope: "col", class: "n" }, title)))), body)
+      : el("div", { class: "nothing" }, el("h3", {}, "Nothing counted yet"), el("p", {}, "The first search fills this page."))));
+};
+
 // ---------------------------------------------------------------- moving between them
 
 let showing = null;
@@ -542,7 +612,9 @@ const route = async () => {
     // An order that was deleted leads back to the start. A program that is closed leaves the page as it is.
     const order = await ask(`orders/${Number(id)}`).catch((e) => { tell(e); if (!(e instanceof TypeError)) location.replace("#/"); });
     if (order) showing = orderView(order);
-  } else newOrder();
+  } else if (kind === "sources") await sourcesView();
+  else newOrder();
+  $("#worth").toggleAttribute("aria-current", kind === "sources");
   showOrders();
 };
 

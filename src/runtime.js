@@ -12,7 +12,8 @@ import { x } from 'tar';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const info=JSON.parse(await readFile(new URL('./engines.json',import.meta.url),'utf8'));
-const platform=process.platform+'-'+process.arch;
+// Windows on Arm runs programs made for x64.
+const platform=process.platform==='win32'?'win32-x64':process.platform+'-'+process.arch;
 const asset=info.assets[platform];
 const store=resolve(process.env.KASHAF_HOME || join(homedir(),'.opensiraj','kashaf'));
 const target=join(store,info.version+'-'+platform+'-'+(asset?.sha256.slice(0,12) || 'local'));

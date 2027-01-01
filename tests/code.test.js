@@ -11,14 +11,14 @@ test('portable Code Mode discovers every action and executes a dependent order',
     status:async id=>({id,state:'running'})
   });
   assert.equal(discover(actions,'').actions.length,18);
-  assert.equal(discover(actions,'دليل').actions.length,18);
+  assert.equal(discover(actions,'nothing-like-it').actions.length,18);
   assert.ok(discover(actions,'evidence').actions.some(a=>a.name==='get_lead_evidence'));
   const run=localCode(actions);
   assert.equal((await run('async () => codemode.list_tools({})')).product,'OpenSiraj MCP');
   assert.equal(discover(actions,'kashaf').actions.length,10);
-  const result=await run('async () => {const x=await codemode.search_businesses({trades:["عيادات أسنان"],places:["Cairo"]});return await codemode.get_search_status({id:x.id})}');
+  const result=await run('async () => {const x=await codemode.search_businesses({trades:["cafés"],places:["London"]});return await codemode.get_search_status({id:x.id})}');
   assert.deepEqual(result,{id:77,state:'running'});
-  assert.equal(seen[0].trades[0],'عيادات أسنان');
+  assert.equal(seen[0].trades[0],'cafés');
   assert.deepEqual(await run('async () => codemode.setup_guide({})'),setupGuide);
 });
 test('full validation happens before any state change',async()=>{
@@ -38,7 +38,7 @@ test('full validation happens before any state change',async()=>{
 test('a remote native request is a transparent handoff and cannot control the command',async()=>{
   const actions=catalog(null);
   const providers=[{name:'codemode',fns:{setup_guide:actions.setup_guide.execute}}];
-  const code='async () => codemode.preview_search({trades:["$(echo test)"],places:["Cairo"]})';
+  const code='async () => codemode.preview_search({trades:["$(echo test)"],places:["Dubai"]})';
   const {result}=await executorFor(actions,true).execute(code,providers);
   assert.equal(result.executed,false);
   assert.equal(result.process.stdin,code);

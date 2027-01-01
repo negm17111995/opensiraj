@@ -7,12 +7,16 @@ import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
 const entry=fileURLToPath(new URL('../src/server.js',import.meta.url));
 test('quotes CSV and neutralizes spreadsheet formulas while preserving Unicode JSON',()=>{
-  const rows=[{name:' =2+3',email:'x@sample.test',person:'د. "عمر"',phone:'+20123',evidence:{mailbox_verified:false}}];
+  const rows=[{name:' =2+3',email:'x@sample.test',person:'Dr. "José"',phone:'+20123',evidence:{mailbox_verified:false}}];
   const csv=formatLeads(rows,'csv');
   assert.match(csv,/"' =2\+3"/);
-  assert.match(csv,/"د. ""عمر"""/);
+  assert.match(csv,/"Dr. ""José"""/);
   assert.match(csv,/"'\+20123"/);
   assert.deepEqual(JSON.parse(formatLeads(rows,'json')),rows);
+  // Six separate answers about an address, and an empty one where nobody knows.
+  const [head,line]=formatLeads([{fit:'First choice',marks:[{id:'valid',score:100},{id:'person',score:null},{id:'purpose',score:85}]}],'csv').trim().split('\r\n').map(l=>l.replaceAll('"','').split(','));
+  const said=name=>line[head.indexOf(name)];
+  assert.deepEqual(['fit','email_takes_mail','email_exists','email_of_person','email_suits_offer'].map(said),['First choice','100','','','85']);
   assert.throws(()=>formatLeads(rows,'xls'));
 });
 test('SDK rejects invalid order IDs and budgets before making requests',async()=>{
@@ -51,13 +55,16 @@ test('MCP handshake, validation and tools against a local test double',async t=>
   const tools=await client.listTools();
   assert.equal(tools.tools.length,18);
   const call=(name,args)=>client.callTool({name,arguments:args});
-  assert.equal((await call('search_businesses',{places:['Egypt'],trades:['dentist'],limit:-4})).isError,true);
+  assert.equal((await call('search_businesses',{places:['Dubai'],trades:['dentist'],limit:-4})).isError,true);
   assert.equal(calls.length,0);
-  const ask={places:['Egypt'],trades:['عيادات الأسنان']};
+  const ask={places:['Dubai'],trades:['cafés']};
   assert.match((await call('preview_search',ask)).content[0].text,/dentist/);
   const started=await call('search_businesses',ask);
   assert.equal(JSON.parse(started.content[0].text).id,12);
   assert.deepEqual(calls.find(([p])=>p==='/api/orders')[1],{trades:['dentist'],area:{countries:['EG']},want:25,megabytes:30,phone_is_enough:false,signals:[]});
+  calls.length=0;
+  await call('search_businesses',{...ask,sells:'marketing services'});
+  assert.equal(calls.find(([p])=>p==='/api/orders')[1].sells,'marketing services');
   for(const name of ['stop_search','resume_search','get_search_status','get_leads','find_decision_makers'])assert.ok(!(await call(name,{id:12})).isError,name);
   assert.match((await call('export_leads',{id:12,format:'csv'})).content[0].text,/Sample/);
   assert.match((await call('get_lead_evidence',{company_id:7})).content[0].text,/proofs/);

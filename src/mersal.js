@@ -9,7 +9,8 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {createHash,randomUUID} from 'node:crypto';
 
 const manifest=JSON.parse(await readFile(new URL('./mersal.json',import.meta.url),'utf8'));
-const platform=process.platform+'-'+process.arch;
+// Windows on Arm runs programs made for x64.
+const platform=process.platform==='win32'?'win32-x64':process.platform+'-'+process.arch;
 const root=fileURLToPath(new URL('../',import.meta.url));
 const home=()=>resolve(process.env.MERSAL_HOME||join(homedir(),'.opensiraj','mersal'));
 export async function installMersal(){
@@ -37,21 +38,25 @@ export async function installMersal(){
   return file;
 }
 let starting;
-const port=Number(process.env.MERSAL_PORT||4749);
-if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid MERSAL_PORT');
-const origin='http://127.0.0.1:'+port;
+let origin;
 async function health(){
-  try{
-    const r=await fetch(origin+'/health',{redirect:'error',signal:AbortSignal.timeout(3000)});
-    const h=await r.json();
-    if(h.product!=='Mersal'||h.version!==manifest.engine)throw Error('Unexpected Mersal version or local port in use');
-    return true;
-  }catch(err){if(err.cause?.code==='ECONNREFUSED')return false;throw err}
+  // It writes the port it answers on into its folder: another program may hold the usual one.
+  const kept=process.env.MERSAL_PORT||(await readFile(join(home(),'port'),'utf8').catch(()=>''))||4749;
+  const port=Number(kept);
+  if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid MERSAL_PORT');
+  const at='http://127.0.0.1:'+port;
+  const h=await fetch(at+'/health',{redirect:'error',signal:AbortSignal.timeout(3000)}).then(r=>r.json()).catch(()=>null);
+  if(h?.product!=='Mersal')return false;
+  if(h.version!==manifest.engine)throw Error('Another version of Mersal is open. Quit it, then try again.');
+  origin=at;
+  return true;
 }
 async function start(){
   if(await health())return;
   const binary=await installMersal();
-  const env={...process.env,MERSAL_HOME:home(),KASHAF_PORT:process.env.KASHAF_PORT||'4748'};
+  // Mersal finds Kashaf by itself. It is told where only when this one keeps its own folder.
+  const env={...process.env,MERSAL_HOME:home()};
+  if(env.KASHAF_DATA)env.KASHAF_PORT??='4748';
   const child=spawn(binary,[],{detached:true,windowsHide:true,stdio:'ignore',env});
   let failure;
   child.on('error',e=>failure=e);child.unref();
@@ -61,7 +66,7 @@ async function start(){
     if(await health())return;
     if(child.exitCode!=null||child.signalCode)break;
   }
-  throw Error('Mersal could not start. Check local permissions, port and workspace.');
+  throw Error('Mersal could not start. Close any other copy of it, then try again.');
 }
 export async function mersal(op,args={}){
   if(!['status','draft','inbox','reply','meeting','import','open'].includes(op))throw Error('Review this action in Mersal');

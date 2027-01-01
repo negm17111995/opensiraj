@@ -1,6 +1,6 @@
 {
   "name": "opensiraj",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "OpenSiraj MCP for desktop and HTTP with Kashaf and Mersal.",
   "type": "module",
   "license": "MIT",
@@ -17,7 +17,6 @@
     "ui",
     "LICENSE",
     "README.md",
-    "README.ar.md",
     "examples",
     "mersal"
   ],
