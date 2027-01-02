@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import {mersal,startMersal} from './mersal.js';
+import {mersal,startMersal,installMersal} from './mersal.js';
 import {writeFile} from 'node:fs/promises';
 import {parseArgs} from 'node:util';
 import {local,formatLeads} from './sdk.js';
@@ -37,12 +37,12 @@ try {
       process.stdin.setEncoding('utf8');
       for await(const chunk of process.stdin){
         code+=chunk;
-        if(code.length>4096)throw Error('Code too long');
+        if(code.length>24576)throw Error('Code too long');
       }
       emit(await localCode(catalog(api,mersal))(code));break;
     }
     case 'mcp':await import('./server.js');break;
-    case 'install':case 'update':console.log('Installed', (await setup(id)).binary);break;
+    case 'install':case 'update':console.log('Installed Kashaf', (await setup(id)).binary);console.log('Installed Mersal',await installMersal());break;
     case 'mersal-start':await startMersal();break;
     case 'mersal':emit(await mersal('open'));break;
     case 'open': await open(api);break;

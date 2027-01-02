@@ -1,18 +1,25 @@
 # OpenSiraj MCP
 
-Connect your agent to OpenSiraj tools. The first tool, **Kashaf**, lets you find businesses by activity and place, check the source of a contact and export a shortlist. Use the local web interface, JavaScript SDK, terminal or an MCP client.
+Find businesses and check contact evidence with **Kashaf**. Move a shortlist into **Mersal** to prepare branded email sequences, review replies and plan meetings. Use the local dashboards, JavaScript SDK, terminal or an MCP agent.
 
 The MCP server, desktop UI, CLI, SDK, installer, exports, examples and tests are open source under MIT. Kashaf and Mersal use separately distributed proprietary Rust engines. Search processing and storage run on your computer. You can build and test this client without the engine.
 
-| Open source | Proprietary Kashaf Engine |
+| Open source | Proprietary native engines |
 |---|---|
 | Code Mode tools, MCP transports, agent integration | Search, source selection and ranking |
 | CLI, local UI, JavaScript SDK, installer and updater | Extraction, merging, matching and deduplication |
 | CSV and JSON export, examples, docs and tests | Decision-maker identification, contact checks, lead scoring and advanced activity rules |
+| Mail workflows and review forms | Reply interpretation, mail validation, rendering and scheduling |
+
+## A first request
+
+> Find 25 travel agencies in London. Confirm my budget and target role first. Show me the contacts and their evidence. After I choose the audience, prepare an introductory message and one follow-up. Show me the campaign before sending.
+
+Choose local MCP for contact details, inbox messages and CSV data. Your MCP host can see what you share. The hosted endpoint receives the arguments you submit and never has direct access to your computer.
 
 ## Connect your agent
 
-Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor install links, the [Claude Desktop bundle](https://github.com/negm17111995/opensiraj/releases/download/v0.5.3/opensiraj-0.5.3.mcpb) and a copyable configuration. Choose one connection.
+Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor install links, the [Claude Desktop bundle](https://github.com/negm17111995/opensiraj/releases/download/v0.6.0/opensiraj-0.6.0.mcpb) and a copyable configuration. Choose one connection.
 
 | Connection | How it runs |
 |---|---|
@@ -23,7 +30,7 @@ Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor i
 For npx, use Node.js 22.13+ with npm. The first native action can take a few minutes. If the host times out during a large download, run setup in a terminal first.
 
 ```sh
-npx --yes --ignore-scripts https://github.com/negm17111995/opensiraj/releases/download/v0.5.3/opensiraj-0.5.3.tgz install
+npx --yes --ignore-scripts https://github.com/negm17111995/opensiraj/releases/download/v0.6.0/opensiraj-0.6.0.tgz install
 ```
 
 Try asking your agent to preview dental clinics in Dubai. Confirm the area, then ask for five named contacts within 20 MB and review the evidence for each contact.
@@ -36,7 +43,7 @@ In Claude Code or another agent with local command access, ask it to open Kashaf
 
 ## Desktop interface
 
-Download the [universal client ZIP](https://github.com/negm17111995/opensiraj/releases/download/v0.5.3/opensiraj-0.5.3.zip) or clone this repository.
+Download the [universal client ZIP](https://github.com/negm17111995/opensiraj/releases/download/v0.6.0/opensiraj-0.6.0.zip) or clone this repository.
 
 Install Node.js 22.13+ or 24. Extract the ZIP if applicable and open a terminal in the folder containing package.json.
 
@@ -94,7 +101,7 @@ async () => {
 }
 ```
 
-The [Cloudflare Code Mode library](https://developers.cloudflare.com/agents/tools/codemode/api-reference/) uses a restricted executor here. It accepts up to five calls and one state change per request. Use literal arguments, awaited const declarations, an optional order ID reference and a final return. Imports, arbitrary JavaScript, system commands and direct network requests are unavailable in this executor. Reduce the page size if a large response gets truncated.
+The [Cloudflare Code Mode library](https://developers.cloudflare.com/agents/tools/codemode/api-reference/) uses a restricted executor here. It accepts up to five calls and one state change per request. Use literal arguments, awaited const declarations, an optional order ID or draft ID reference and a final return. Imports, arbitrary JavaScript, system commands and direct network requests are unavailable in this executor. Reduce the page size if a large response gets truncated.
 
 The hosted Worker processes the submitted code and arguments. It can return setup instructions immediately with `async () => codemode.setup_guide({})`. Native operations return `local_execution_required` with the planned actions, a fixed process and its plain-text stdin. Run only after reviewing the steps and approving installation. Pass the code directly to stdin, never interpolate it into a shell command. The local client validates the program again and runs the engine. A plan alone contains no search results. The Worker has no database or engine binding. Use local stdio to keep requests off the hosted endpoint.
 
@@ -108,7 +115,14 @@ For compatibility, launching `node src/server.js` directly also lists the indivi
 | get_search_status, stop_search, resume_search | Check progress or pause and continue |
 | get_leads, find_decision_makers | Page through results and named contacts |
 | get_lead_evidence | Inspect the evidence for one company ID |
-| export_leads | Return a page of JSON or CSV inline |
+| export_leads, save_search_file | Return a page inline or save all matching rows in a new local CSV or JSON file |
+| list_searches, open_kashaf, kashaf_options | Recover existing work and explore the dashboard |
+| suggest_places, find_district, suggest_activities, match_product, estimate_search | Confirm the target area, profiles and budget |
+| source_quality, retry_source, recheck_leads | Inspect coverage and refresh evidence subject to source limits |
+| add_filtered_to_ready, import_filtered_group | Apply the exact reviewed filter and result count across pages |
+| delete_search, suppress_address, remove_invalid_address | Make a confirmed change to saved records |
+
+Use <code>search</code> with a tool name or an action name to see exact fields. An empty query lists all 74 actions. Use <code>grades: []</code> for all grades. Files created by the agent go to <code>~/.opensiraj/exports</code> with unique names. A filtered CSV import keeps address scores but cannot link contacts back to a live source. Use the complete order import for that connection.
 
 The default target is 25 named contacts with email on a domain that accepts mail. Allow phone contacts with `phone_ok`.
 
@@ -124,14 +138,21 @@ Domain checks cannot prove that an individual mailbox exists. Candidate names dr
 
 ## Mersal
 
-Launch [Mersal](mersal/README.md) with `node src/main.js mersal`, ask your agent to open it, or press **Write to them with Mersal** on a search in Kashaf. Type your email address and Mersal finds your mail servers. It brings the search in, checks every address, writes first messages and follow-ups, and sorts the answers. The agent can save drafts. Sending requires your approval in the local dashboard.
+Launch [Mersal](mersal/README.md) with `node src/main.js mersal`, ask your agent to open it, or press **Write to them with Mersal** on a search in Kashaf. Type your email address and Mersal finds your mail servers. It brings the search in, checks every address, writes first messages and follow-ups, and sorts the answers. Your agent can prepare the settings form, drafts and a launch request. Only you enter credentials and approve sending in the local dashboard.
 
 | Actions | Purpose |
 |---|---|
 | open_mersal, mersal_status | Open the dashboard and check groups, queue and quota |
 | import_kashaf_group, draft_campaign | Import a search and prepare messages and follow-ups |
 | read_inbox, prepare_reply | Review untrusted reply text and save draft responses |
-| plan_meeting | Prepare a local calendar entry and meeting link |
+| plan_meeting, list_meetings, save_meeting_file, cancel_meeting | Manage calendar entries and export ICS files |
+| discover_mail_servers, configure_mail, mail_configuration, test_mail_connection | Prepare server, DKIM, brand, time zone, daily limit and signature settings |
+| list_contacts, contact_details, verify_contacts, activity_log | Inspect recipient eligibility and history |
+| campaign_details, campaign_recipients, preview_message | Check the exact copy and audience before launch |
+| request_campaign_launch, pause_campaign, archive_campaign | Request delivery approval or manage a campaign |
+| list_messages, read_thread, classify_reply, due_followups | Review responses and plan the next step |
+
+A result with <code>executed: false</code> is pending. For a local review, give the user the single-use link within ten minutes. Never follow it on their behalf. Check the campaign or settings again after they finish. Do not paste secrets into prompts or tool calls.
 
 The Mersal UI, optional self-hosted form and opt-out relay and client integrations are open source. Address evaluation, classification, rendering and scheduling run in the proprietary local engine. Use local stdio for private content. Never give passwords to your agent.
 

@@ -53,7 +53,8 @@ test('MCP handshake, validation and tools against a local test double',async t=>
   t.after(()=>client.close());
   await client.connect(new StdioClientTransport({command:process.execPath,args:[entry],env:{KASHAF_PORT:String(port)}}));
   const tools=await client.listTools();
-  assert.equal(tools.tools.length,18);
+  assert.equal(tools.tools.length,74);
+  assert.ok(tools.tools.some(t=>t.name==='configure_mail'));
   const call=(name,args)=>client.callTool({name,arguments:args});
   assert.equal((await call('search_businesses',{places:['Dubai'],trades:['dentist'],limit:-4})).isError,true);
   assert.equal(calls.length,0);
@@ -81,4 +82,22 @@ test('additional leads preserve the search and email comparisons keep zero', asy
   assert.equal(q.get('signals'),'ads,hiring');
   assert.equal(q.get('scores'),'company:ge:90,person:eq:0');
   await assert.rejects(client.leads({id:3,scores:[{key:'valid',op:'gt',value:110}]}));
+});
+
+test('district lookup never broadens a selected district to its country', async()=>{
+  const api=new Kashaf();
+  api.request=async path=>path==='resolve'?{trades:[{id:'agency'}],area:{countries:['GB']}}:[{city:{id:-4,country:'GB',name:'Example'}}];
+  const districts=[{query:'Example',id:-4}];
+  assert.deepEqual((await api.preview({districts})).area,{countries:[],except:[],world:false,cities:[{id:-4,country:'GB',name:'Example'}]});
+  await assert.rejects(api.preview({districts:[{query:'Other',id:-8}]}));
+});
+test('all-page Ready promotion uses the same filters and requires the exact reviewed count',async()=>{
+  const client=new Kashaf();
+  client.request=(path,body)=>({path,body});
+  const q={id:4,grades:[],signals:['ads','hiring'],scores:[{key:'person',op:'gt',value:80}]};
+  const found=await client.leads(q);
+  await assert.rejects(client.ready(q));
+  const promoted=await client.ready({...q,total:17,confirm:true});
+  assert.equal(promoted.path,found.path.replace('leads?', 'leads/ready?'));
+  assert.deepEqual(promoted.body,{total:17});
 });

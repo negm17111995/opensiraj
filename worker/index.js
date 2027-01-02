@@ -35,7 +35,7 @@ function server(available){
   };
   add('search',searchHelp,{query:z.string().max(150).optional()},({query})=>discover(actions,query));
   add('execute',executeHelp+' This endpoint returns a local handoff for native actions. Confirm installation and run locally to obtain actual results.',
-    {code:z.string().min(1).max(4096)},async({code})=>(await runCode({code,executor,providers})).result);
+    {code:z.string().min(1).max(24576)},async({code})=>(await runCode({code,executor,providers})).result);
   return mcp;
 }
 
@@ -43,14 +43,17 @@ export default {
   async fetch(request,env){
     const available=env.DESKTOP_DISTRIBUTION==='public';
     const url=new URL(request.url);
+    // Only available to the website via the internal service binding.
+    if(url.pathname==='/desktop-release' && request.method==='GET')
+      return Response.json({version,available},{headers});
     if(!['/mcp','/mcp/'].includes(url.pathname))return new Response(null,{status:404});
     const origin=request.headers.get('origin');
     if(origin!==null && origin!==url.origin)return new Response('Origin denied',{status:403,headers});
     if(request.method!=='POST')return new Response(null,{status:405,headers:{...headers,allow:'POST'}});
-    if(Number(request.headers.get('content-length'))>32768)return new Response(null,{status:413,headers});
+    if(Number(request.headers.get('content-length'))>131072)return new Response(null,{status:413,headers});
     const mcp=server(available);
     const transport=new WebStandardStreamableHTTPServerTransport({
-      sessionIdGenerator:undefined,enableJsonResponse:true,maxRequestBodySize:32768
+      sessionIdGenerator:undefined,enableJsonResponse:true,maxRequestBodySize:131072
     });
     try{
       await mcp.connect(transport);

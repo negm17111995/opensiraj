@@ -2,7 +2,7 @@ import { parse } from 'acorn';
 import { createBrowserCodeTool } from '@cloudflare/codemode/browser';
 
 export const searchHelp='Discover OpenSiraj tools and actions, fields and limits. Use an empty query to list all actions, or keywords such as leads or export.';
-export const executeHelp='Run Cloudflare Code Mode using the bounded OpenSiraj executor. Use async () => { const x = await codemode.get_search_status({id:1}); return x; } or async () => codemode.setup_guide({}). Up to 5 sequential calls. Use JSON values, const and return. Only a search order’s .id may feed a later id. No arbitrary JS, imports, network or filesystem. Use search for schemas.';
+export const executeHelp='Run Cloudflare Code Mode using the bounded OpenSiraj executor. Use async () => { const x = await codemode.get_search_status({id:1}); return x; } or async () => codemode.setup_guide({}). Up to 5 sequential calls. Use JSON values, const and return. Pass search_businesses.id or the .draft of a new campaign into a later read as id. Return any review request directly. No arbitrary JS, imports, network or filesystem. Use search for schemas.';
 
 function check(ok,reason='Unsupported code. Use an async arrow and named codemode calls.'){
   if(!ok) throw Error(reason);
@@ -28,9 +28,9 @@ function objectLiteral(node,depth=0){
 }
 
 // Parse the whole request, including later arguments, before allowing any side effects.
-// Only order IDs cross calls. Business text cannot become a subsequent command.
+// Only generated IDs cross calls. Business text cannot become a subsequent command.
 export function compile(code,actions){
-  check(typeof code==='string' && code.length<=4096,'Code must fit in 4096 characters.');
+  check(typeof code==='string' && code.length<=24576,'Code must fit in 24576 characters.');
   const tree=parse(code,{ecmaVersion:2022,sourceType:'module'});
   const fn=tree.body[0]?.expression;
   check(tree.body.length===1 && fn?.type==='ArrowFunctionExpression' && fn.async && !fn.params.length);
@@ -62,23 +62,32 @@ export function compile(code,actions){
     check(Object.hasOwn(actions,name),'Unknown OpenSiraj action.');
     const params=expr.arguments[0];
     check(params.type==='ObjectExpression');
-    let orderFrom;
+    let orderFrom, draftFrom;
     const properties=params.properties.map(p=>{
       if(p.value?.type!=='MemberExpression') return p;
       const v=p.value;
-      check(p.key.name==='id' && !v.computed && v.object.type==='Identifier' && v.property.name==='id');
-      orderFrom=vars.get(v.object.name);
-      check(steps[orderFrom]?.name==='search_businesses','Only a search result can supply the order ID.');
+      check(p.key.name==='id' && !v.computed && v.object.type==='Identifier' && !p.computed);
+      const index=vars.get(v.object.name);
+      if(v.property.name==='draft'){
+        check(['draft_campaign','draft_direct_message','draft_reply_campaign'].includes(steps[index]?.name) &&
+          ['campaign_details','campaign_recipients'].includes(name),'Use a newly saved draft only for campaign reads.');
+        draftFrom=index;
+        return {...p,value:{type:'Literal',value:'0'.repeat(40)}};
+      }
+      check(v.property.name==='id' && steps[index]?.name==='search_businesses' &&
+        ['get_search_status','get_leads','find_decision_makers','export_leads'].includes(name),'Use a new search ID only for search reads.');
+      orderFrom=index;
       return {...p,value:{type:'Literal',value:1}};
     });
     const args=actions[name].schema.parse(objectLiteral({...params,properties}));
-    if(orderFrom!==undefined)delete args.id;
+    if(orderFrom!==undefined || draftFrom!==undefined)delete args.id;
     if(variable)vars.set(variable,steps.length);
     if(ret)output=steps.length;
-    steps.push({name,args,orderFrom});
+    steps.push({name,args,orderFrom,draftFrom});
   }
   check(output!==undefined);
-  check(steps.filter(s=>actions[s.name].mode!=='read').length<=1,'Only one search, pause or resume is allowed per execution.');
+  check(steps.every((s,i)=>actions[s.name].mode!=='review'||(i===output && i===steps.length-1)),'Return review actions directly.');
+  check(steps.filter(s=>actions[s.name].mode!=='read').length<=1,'Use one state-changing operation per execution.');
   return {steps,output};
 }
 
@@ -98,9 +107,10 @@ export function executorFor(actions,remote=false){
         }};
       }
       const results=[];
-      for(const {name,args,orderFrom} of steps){
+      for(const {name,args,orderFrom,draftFrom} of steps){
         if(orderFrom!==undefined)args.id=results[orderFrom].id;
-        results.push(await fns[name](args));
+        if(draftFrom!==undefined)args.id=results[draftFrom].draft;
+        results.push(await fns[name](actions[name].schema.parse(args)));
       }
       return {result:results[output]};
     }catch(err){return {result:null,error:err.message.slice(0,500)};}
@@ -111,7 +121,7 @@ export function executorFor(actions,remote=false){
 export function localCode(actions){
   const tool=createBrowserCodeTool({tools:actions,executor:executorFor(actions)});
   return async code=>{
-    check(typeof code==='string' && code.length<=4096);
+    check(typeof code==='string' && code.length<=24576);
     return (await tool.execute({code})).result;
   };
 }

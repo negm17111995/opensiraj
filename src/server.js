@@ -12,7 +12,7 @@ const actions=catalog(await local(),mersal);
 const run=localCode(actions);
 function tool(name,description,inputSchema,handler,mode='read'){
   app.registerTool(name,{description,inputSchema,annotations:{
-    readOnlyHint:mode==='read',destructiveHint:false,openWorldHint:mode==='search'
+    readOnlyHint:mode==='read',destructiveHint:mode==='destructive'||name==='execute',openWorldHint:mode!=='read'
   }},async args=>{
     try {
       const response=await handler(args);
@@ -24,7 +24,7 @@ function tool(name,description,inputSchema,handler,mode='read'){
   });
 }
 tool('search',searchHelp,{query:z.string().max(150).optional()},x=>discover(actions,x.query));
-tool('execute',executeHelp,{code:z.string().min(1).max(4096)},x=>run(x.code),'search');
+tool('execute',executeHelp,{code:z.string().min(1).max(24576)},x=>run(x.code),'search');
 // Preserve existing configurations and clients that call individual tools.
 if(process.argv[1]?.endsWith('server.js') || process.env.KASHAF_CLASSIC==='1'){
   for(const [name,a] of Object.entries(actions)){

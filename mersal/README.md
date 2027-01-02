@@ -45,9 +45,16 @@ Mersal checks addresses by itself. If you have a [Reoon](https://www.reoon.com/)
 
 ## With an agent
 
-An agent can read the progress, bring in a search, and save drafts. It cannot approve, send, change settings or see a password. Run each line with the `execute` tool.
+Use local MCP for private content. Each line below is a separate Code Mode request. Share only the necessary contacts and messages with your host.
+
+Your agent can prepare sender and server settings, branding, limits and a sending schedule. It returns a one-time link on your computer. Check the proposed servers before typing a password, then save. Choose a logo file on the local form. No password or verification key belongs in a tool argument.
+
+Ask for campaign details and check the audience before requesting launch. The agent needs the campaign ID and current revision. The launch request opens a review when you follow the link. Only the dashboard can approve sending. A proposal expires after ten minutes or a restart.
+
 
 ```js
+async () => codemode.configure_mail({brand:"Example Travel",sender:"Alex",daily:25,gap:180,zone:"Europe/London",color:"#124885",choose_logo:true})
+async () => codemode.mail_configuration({})
 async () => codemode.import_kashaf_group({order:1,group:"Dental clinics in Dubai"})
 async () => codemode.mersal_status({})
 async () => codemode.draft_campaign({name:"Reminders",group:"Dental clinics in Dubai",steps:[{subject:"question about {{company}}",body:"Hi {{name}},\n\nWho looks after appointment reminders at {{company}}?"},{subject:"reminders",days:4,body:"Hi {{name}},\n\nWould a short example help you decide?"}]})

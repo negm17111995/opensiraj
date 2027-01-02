@@ -21,6 +21,7 @@ try{
     assert.ok(html.includes([launch.command,...launch.args,'open'].join(' ')));
   }
   await client.connect(new StreamableHTTPClientTransport(url));
+  assert.equal(client.getServerVersion().version,version);
   assert.equal(client.getServerVersion().title,'OpenSiraj MCP');
   assert.deepEqual((await client.listTools()).tools.map(t=>t.name),['search','execute']);
   const request=(name,args)=>client.callTool({name,arguments:args});
@@ -30,6 +31,9 @@ try{
     return JSON.parse(response.content[0].text);
   };
   const catalog=await ask('search',{});
+  assert.equal(catalog.version,version);
+  for(const name of ['configure_mail','request_campaign_launch','add_filtered_to_ready','campaign_details','read_thread'])
+    assert.ok(catalog.available.includes(name),name);
   assert.equal(catalog.product,'OpenSiraj MCP');
   assert.ok(catalog.available.includes('find_decision_makers'));
   const list=await ask('execute',{code:'async () => codemode.list_tools({})'});

@@ -29,10 +29,23 @@ test('Code Mode can draft locally and requires explicit desktop handoff remotely
  const result=await localCode(actions)(code)
  assert.equal(result.op,'draft')
  const names=discover(actions,'mersal').actions.map(x=>x.name)
- assert.equal(names.length,7)
+ assert.equal(names.length,47)
  for(const op of ['approve','send','settings','cleanup','block','remove_invalid_email'])assert.ok(!names.includes(op))
  await assert.rejects(localCode(actions)('async () => codemode.approve({})'))
  const remote=await executorFor(actions,true).execute(code,[{name:'codemode',fns:{setup_guide:()=>setupGuide}}])
  assert.equal(remote.result.executed,false);assert.equal(remote.result.process.stdin,code)
  assert.deepEqual(seen,['draft'])
 })
+
+test('filtered imports abort on changed totals and preserve address evidence',async()=>{
+ const request={id:2,total:1,group:'Approved',grades:['ready'],confirm:true};
+ let people=[{name:'Example',person:'Alex',email:'alex@example.test',marks:[{id:'person',score:86}]}],seen;
+ const actions=catalog({status:async()=>({state:'done'}),all:async()=>people},(op,x)=>{seen=x;return {ok:true}});
+ const action=actions.import_filtered_group;
+ await assert.rejects(action.execute({...request,total:2}));
+ assert.equal(seen,undefined);
+ assert.equal((await action.execute(request)).ok,true);
+ assert.equal(seen.action,'import');
+ assert.match(seen.args.csv,/alex@example.test/);
+ assert.match(seen.args.csv,/"86"/);
+});

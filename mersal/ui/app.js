@@ -517,10 +517,75 @@ async function attempt(fn, b) {
   if (b) b.disabled = true
   try { await fn() } catch (err) { toast(err.message, true) } finally { if (b) b.disabled = false }
 }
+// The request ID lives only in a local fragment. Consume it once, with the page key.
+// Never put secrets, approval flags or a campaign body into the URL.
+async function agentReview(id) {
+  history.replaceState(null, '', '#home')
+  const { action, args } = await api('agent_take', { id })
+  if (action === 'settings') {
+    history.replaceState(null, '', '#settings')
+    await draw()
+    const form = $('#settings')
+    const changes = { ...args }
+    if (args.from && args.from.toLowerCase() !== d.settings.from.toLowerCase()) {
+      for (const k of ['smtp', 'imap', 'selector', 'login']) changes[k] ??= ''
+    }
+    for (const [key, value] of Object.entries(changes)) {
+      const field = form.elements.namedItem(key)
+      if (!field || field.type === 'password' || field.type === 'file') continue
+      if (field.type === 'checkbox') field.checked = value === true
+      else {
+        if (field.tagName === 'SELECT' && ![...field.options].some(x => x.value === String(value))) field.add(new Option(String(value), String(value)))
+        field.value = String(value)
+      }
+    }
+    if (args.remove_logo) logo = ''
+    $('#servers').open = true
+    const notice = document.createElement('section')
+    notice.innerHTML = '<h2>Review your agent’s changes</h2><p>Check the mail servers and sender before entering any password. Save to apply. Leaving this page discards these changes.</p><p class="note"></p>'
+    notice.lastChild.textContent = 'Proposed fields · ' + Object.keys(changes).join(', ')
+    form.prepend(notice)
+    if (args.choose_logo) form.elements.logo?.focus()
+    return sample()
+  }
+  if (action === 'approve') {
+    history.replaceState(null, '', '#campaigns')
+    await draw()
+    if (!active.some(c => c.id === args.id && c.revision === args.revision)) throw Error('Campaign changed. Ask for a fresh review.')
+    return review(args.id)
+  }
+  const labels = {
+    clear: 'Forget all saved credentials', forget_reoon: 'Remove the Reoon key', starts: 'Change startup preference',
+    block: 'Stop all mail to this contact', correct: 'Change reply classification', resolve: 'Resolve uncertain delivery',
+    cleanup: args.remove ? 'Remove the address from Kashaf' : 'Suppress the address in Kashaf',
+    consent: 'Record permission to contact', release: 'Decide held recipients', won: 'Change conversion status',
+    archive: 'Archive campaign', exclude: 'Exclude a recipient', refer: 'Add referral', meant: 'Correct the email address',
+    cancel_meeting: 'Delete meeting'
+  }
+  if (!Object.hasOwn(labels, action)) throw Error('Unknown request')
+  const campaign = active.find(c => c.id === args.id)
+  const details = Object.entries(args).map(([k,v]) => '<p><b>'+esc(k)+'</b> · '+esc(v)+'</p>').join('')
+  modal(labels[action], '<p>Your agent requested this change. Check the details before confirming.</p>' +
+    (campaign ? '<p>'+esc(campaign.name)+' · '+number(campaign.people)+' recipients</p>' : '') + details +
+    '<div class="actions"><button id="accept-agent">Confirm change</button>'+act('close','Cancel','','light')+'</div>')
+  $('#accept-agent').onclick = e => attempt(async () => {
+    if (action === 'cleanup') {
+      if (prompt('Type the exact email address to confirm') !== args.email) return
+      args.confirm = args.email
+    }
+    if (action === 'clear' || action === 'forget_reoon') {
+      await api('settings', { settings:d.settings, remember:d.remember, [action]:true })
+    } else await api(action, args)
+    await draw()
+    toast('Saved')
+  },e.currentTarget)
+}
+
 const arrive = async () => {
   const order = /^#contacts\/(\d+)$/.exec(location.hash)?.[1]
   await draw()
   if (order) await bring(order)
+  if (page === "home" && /^#agent\/[a-f0-9]{40}$/.test(location.hash)) await agentReview(ref)
 }
 window.addEventListener('hashchange', () => { window.scrollTo(0, 0); attempt(arrive) })
 document.addEventListener('input', e => {

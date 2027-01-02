@@ -126,8 +126,9 @@ export async function ensure(client) {
   })().finally(()=>{starting=undefined});
   return starting;
 }
-export async function open(client) {
+export async function open(client,fragment='') {
   await ensure(client);
-  if(process.platform==='win32')return run('explorer.exe',[client.origin]);
-  return run(process.platform==='darwin'?'open':'xdg-open',[client.origin]);
+  const dashboard=client.origin+'/'+fragment;
+  await run(process.platform==='win32'?'explorer.exe':process.platform==='darwin'?'open':'xdg-open',[dashboard]);
+  return {dashboard};
 }

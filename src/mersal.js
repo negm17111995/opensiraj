@@ -1,4 +1,4 @@
-// Mersal's local client has no send, approve, credential or cleanup capability.
+// Reviews are opened and confirmed in Mersal. Never acquire or forward a page key.
 import {spawn} from 'node:child_process';
 import {existsSync} from 'node:fs';
 import {readFile,writeFile,mkdir,chmod,rename,rm} from 'node:fs/promises';
@@ -58,7 +58,7 @@ export async function startMersal(){
   const binary=await installMersal();
   // Mersal finds Kashaf by itself. It is told where only when this one keeps its own folder.
   const env={...process.env,MERSAL_HOME:home()};
-  if(env.KASHAF_DATA)env.KASHAF_PORT??='4748';
+  env.KASHAF_PORT??='4748';
   const child=spawn(binary,[],{detached:true,windowsHide:true,stdio:'ignore',env});
   let failure;
   child.on('error',e=>failure=e);child.unref();
@@ -71,7 +71,7 @@ export async function startMersal(){
   throw Error('Mersal could not start. Close any other copy of it, then try again.');
 }
 export async function mersal(op,args={}){
-  if(!['status','draft','inbox','reply','meeting','import','open'].includes(op))throw Error('Review this action in Mersal');
+  if(!['status','draft','inbox','reply','meeting','import','open','agent_read','agent_manage','agent_prepare'].includes(op))throw Error('Review this action in Mersal');
   if(!starting)starting=startMersal().finally(()=>{starting=undefined});
   await starting;
   if(op==='open'){
@@ -82,7 +82,7 @@ export async function mersal(op,args={}){
     });
     return {dashboard:origin+'/'};
   }
-  if(op==='import'){
+  if(op==='import'||['orders','cleanup','seek'].includes(args.action)){
     const {local}=await import('./sdk.js');
     const {ensure}=await import('./runtime.js');
     await ensure(await local());
@@ -90,6 +90,12 @@ export async function mersal(op,args={}){
   const r=await fetch(origin+'/api',{method:'POST',redirect:'error',headers:{origin,'content-type':'application/json'},body:JSON.stringify({...args,op}),signal:AbortSignal.timeout(60000)});
   const result=await r.json();
   if(!r.ok)throw Error(result.error||'Mersal operation failed');
+  if(op==='agent_prepare'){
+    const u=new URL(result.review);
+    if(u.origin!==origin || !/^#agent\/[a-f0-9]{40}$/.test(u.hash))throw Error('Unexpected review link.');
+    return {...result,review:origin+'/'+u.hash,expires_in_seconds:600,
+      next:'Give this link to the user for local review. Do not open it with automation. Check status afterward.'};
+  }
   if(result.review)result.review=origin+'/';
   if(result.url)result.url=origin+'/';
   return result;
