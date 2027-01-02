@@ -32,6 +32,7 @@ try{
   };
   const catalog=await ask('search',{});
   assert.equal(catalog.version,version);
+  assert.ok(catalog.available.includes('whatsapp_queue') && catalog.available.includes('prepare_whatsapp_campaign'));
   for(const name of ['configure_mail','request_campaign_launch','add_filtered_to_ready','campaign_details','read_thread'])
     assert.ok(catalog.available.includes(name),name);
   assert.equal(catalog.product,'OpenSiraj MCP');
@@ -44,6 +45,8 @@ try{
   assert.equal(mer.executed,false);
   assert.equal(mer.process.stdin,'async () => codemode.mersal_status({})');
   const setup=await ask('execute',{code:'async () => codemode.setup_guide({})'});
+  assert.equal(setup.bootstrap.macOS_or_Linux.command,'/bin/sh');
+  assert.equal(setup.bootstrap.Windows_x64.command,'powershell.exe');
   assert.deepEqual(setup.open,{command:launch.command,args:[...launch.args,'open']});
   assert.deepEqual(setup.localMcp.mcpServers.opensiraj,launch);
   const code='async () => codemode.preview_search({trades:["cafés"],places:["London"]})';

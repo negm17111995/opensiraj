@@ -101,6 +101,7 @@ export function executorFor(actions,remote=false){
         return {result:{
           state:'local_execution_required',executed:false,steps,
           ...(setup.state?{availability:setup.state}:{}),
+          ...(setup.bootstrap?{missingRuntime:'If Node.js, npm or npx is missing, execute async () => codemode.setup_guide({}) and use the approved bootstrap for this desktop. Append run to the resulting local command and pass process.stdin as plain input.'}:{}),
           instruction:'Run on the user’s computer only with approval. Send stdin as plain text to the fixed process below. Never interpolate input into a shell command. If local execution is unavailable, add localMcp on the desktop. Do not report leads from this plan.',
           process:{...setup.install,args:[...setup.install.args.slice(0,-1),'run'],stdin:code},
           localMcp:setup.localMcp,requires:setup.requires,approval:setup.approval

@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "opensiraj-mcp",
   "display_name": "OpenSiraj MCP",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Connect your agent to OpenSiraj tools. Use Code Mode for local research, mailbox setup, campaign review and follow-ups.",
   "long_description": "On first use, downloads the selected proprietary engine and, for Kashaf if needed, Chromium. Mersal stores campaigns locally and requires dashboard approval for sending. Online searches use this computer and its internet connection to reach external map services, registries and company websites. Local storage uses PostgreSQL or SQLite. Confirm the area and budget before starting a search.",
   "author": {

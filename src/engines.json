@@ -1,31 +1,31 @@
 {
-  "version": "0.6.0",
-  "base": "https://github.com/negm17111995/opensiraj/releases/download/v0.6.0/",
+  "version": "0.7.0",
+  "base": "https://github.com/negm17111995/opensiraj/releases/download/v0.7.0/",
   "assets": {
     "darwin-arm64": {
-      "name": "kashaf-engine-0.6.0-darwin-arm64.tgz",
-      "sha256": "145d76eeb5de944007dfb777ca7b7d519afdcb7e030d90c0de1d28befe71beb8",
-      "size": 14750001
-    },
-    "darwin-x64": {
-      "name": "kashaf-engine-0.6.0-darwin-x64.tgz",
-      "sha256": "0b6669b09057716fc10a047cec509df46916c5a0996bd61b712556b9f467e522",
-      "size": 65217251
-    },
-    "linux-arm64": {
-      "name": "kashaf-engine-0.6.0-linux-arm64.tgz",
-      "sha256": "19d0cfb54a22129b52622df22595acf153407eb2a237447affe77c58c06a7fec",
-      "size": 57731380
-    },
-    "linux-x64": {
-      "name": "kashaf-engine-0.6.0-linux-x64.tgz",
-      "sha256": "421ebc8c7d5d5b4614a1a864e8ff3ba1485c46288c0115f5034b7f0e84815335",
-      "size": 58964358
+      "name": "kashaf-engine-0.7.0-darwin-arm64.tgz",
+      "sha256": "4c9a2b530a187d1bd46d50f4a920b0e9ff18343a3bac7eb64ab36202c78995d4",
+      "size": 14753520
     },
     "win32-x64": {
-      "name": "kashaf-engine-0.6.0-win32-x64.tgz",
-      "sha256": "df5f3d811998be5490b3b6113b6d4671e3eb7c07096989ca8d50723d8756cf4f",
-      "size": 52090988
+      "name": "kashaf-engine-0.7.0-win32-x64.tgz",
+      "sha256": "3d0eadf631ce184922745edb07360d4defb4268cf8b4a09067dd202d35c2d141",
+      "size": 52090681
+    },
+    "darwin-x64": {
+      "name": "kashaf-engine-0.7.0-darwin-x64.tgz",
+      "sha256": "c59a4cd8ce0afb5a860a2982a71ab66e6a4e2bc8cb88bc211f684a8d2cd9bbf7",
+      "size": 65350777
+    },
+    "linux-x64": {
+      "name": "kashaf-engine-0.7.0-linux-x64.tgz",
+      "sha256": "c38c7612fcafa705242226de175cdb81e78219c290f9d076e3ab8ed63d18f8a5",
+      "size": 58973013
+    },
+    "linux-arm64": {
+      "name": "kashaf-engine-0.7.0-linux-arm64.tgz",
+      "sha256": "d6c6b8683b9db1e9ed73b452befdf4c85f5368bb81a9a9d0d189bf368dd3f7d5",
+      "size": 57731374
     }
   }
 }

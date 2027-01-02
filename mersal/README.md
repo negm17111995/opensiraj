@@ -6,11 +6,22 @@ This folder holds the dashboard and an optional relay for one-click unsubscribe,
 
 ## Start
 
-1. Install Node.js 22.13 or later on a Mac (Apple silicon or Intel), Windows x64 or Linux (x64 or arm64).
+1. Connect [OpenSiraj MCP](https://opensiraj.com/mcp) with a desktop agent and approve local setup, or install Node.js 22.13 or later on a Mac (Apple silicon or Intel), Windows x64 or Linux (x64 or arm64).
 2. Run `node src/main.js mersal` in the client's folder, or ask your desktop agent to open Mersal. The client verifies the engine with SHA-256 before it starts it.
 3. The dashboard opens in your browser. It answers this computer only.
 
 If you already have Kashaf open, press **Write to them with Mersal** on any search. Mersal opens with those people in it.
+
+## WhatsApp
+
+1. Open Mersal in the browser profile signed into WhatsApp Web. Choose **New WhatsApp campaign**. An email account is optional for this channel.
+2. Load a Kashaf search and choose **Show WhatsApp numbers**. The first 10,000 results are checked for a primary phone explicitly marked WhatsApp. A matching email is optional. You can also add a number with its international prefix.
+3. Select up to 1,000 recipients who agreed to receive these messages. Record the source and date of their permission. A listed number alone gives no permission.
+4. Edit the message and check each preview. Use `{{name}}`, `{{company}}`, `{{trade}}` and `{{city}}`. Missing names fall back to “there”. Other missing fields need review.
+5. **Save and check** adds the campaign to the queue. Open one conversation in WhatsApp Web or use the official [wa.me link](https://faq.whatsapp.com/5913398998672934). Check the sender and recipient, press **Send** there, then choose **Mark sent** in Mersal. Only do this if you sent it. If interrupted, check the chat before deciding. Use **Skip** to move on.
+6. Record opt-outs in Mersal to block that number across current and future WhatsApp campaigns. Mersal does not read WhatsApp replies or capture browser credentials.
+
+Campaigns run one at a time in creation order. The local workspace allows up to 40 openings in a rolling 24 hours, counting even skipped handoffs. It also waits more than 24 hours before reopening the same number. These are internal controls. They cannot count activity on another device or ensure account standing. Follow [WhatsApp Business messaging policy](https://business.whatsapp.com/policy) and [messaging guidelines](https://www.whatsapp.com/legal/messaging-guidelines). There is no automatic browser sending.
 
 ## The first campaign
 

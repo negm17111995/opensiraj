@@ -29,7 +29,7 @@ test('Code Mode can draft locally and requires explicit desktop handoff remotely
  const result=await localCode(actions)(code)
  assert.equal(result.op,'draft')
  const names=discover(actions,'mersal').actions.map(x=>x.name)
- assert.equal(names.length,47)
+ assert.equal(names.length,49)
  for(const op of ['approve','send','settings','cleanup','block','remove_invalid_email'])assert.ok(!names.includes(op))
  await assert.rejects(localCode(actions)('async () => codemode.approve({})'))
  const remote=await executorFor(actions,true).execute(code,[{name:'codemode',fns:{setup_guide:()=>setupGuide}}])
@@ -49,3 +49,17 @@ test('filtered imports abort on changed totals and preserve address evidence',as
  assert.match(seen.args.csv,/alex@example.test/);
  assert.match(seen.args.csv,/"86"/);
 });
+
+test('WhatsApp can be proposed or inspected, never sent or authorized through the agent',async()=>{
+ const calls=[]
+ const actions=catalog(null,(op,args)=>{calls.push([op,args]);return {op,args}})
+ const message={order:7,name:'Travel',body:'Hi {{name}}, can I share our rates?'}
+ const draft=actions.prepare_whatsapp_campaign
+ assert.equal(draft.mode,'review')
+ assert.throws(()=>draft.execute({...message,consent:true}))
+ assert.throws(()=>draft.execute({...message,people:['+12025550110']}))
+ await draft.execute(message)
+ await actions.whatsapp_queue.execute({})
+ assert.deepEqual(calls,[['agent_prepare',{action:'whatsapp',args:message}],['wa_status',{}]])
+ for(const k of ['wa_sent','wa_open','wa_queue','send_whatsapp'])assert.equal(actions[k],undefined)
+})

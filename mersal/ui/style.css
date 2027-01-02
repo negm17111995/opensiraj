@@ -117,3 +117,19 @@ td button{white-space:nowrap}
 @media(max-width:860px){.grid{grid-template-columns:1fr}.preview{position:static}.hero{grid-template-columns:1fr 38%}.metrics>div{padding:16px}.metrics strong{font-size:28px}.hero h1{font-size:30px}}
 @media(max-width:620px){body{font-size:14px}.bar{height:66px}.logo img{width:93px}.logo b{font-size:16px;padding-left:10px}.local{font-size:12px}.logo{gap:10px}nav{gap:20px;flex-wrap:wrap;row-gap:0}nav a{font-size:13px;padding:6px 0}main{padding-top:20px}.hero{display:block;min-height:0}.hero svg{position:absolute;top:0;right:2px;width:139px;opacity:.5}.hero>div{padding:24px}.hero h1{font-size:25px;max-width:62%}.hero p{font-size:14px}.metrics{grid-template-columns:1fr 1fr}.metrics>div:nth-child(3){border-inline-start:0}.metrics>div:nth-child(n+3){border-top:1px solid #ddd}.metrics strong{font-size:26px}.metrics span{font-size:13px}.formgrid,.three{grid-template-columns:1fr;gap:12px}.panel,dialog{padding:18px}.title{margin-bottom:20px}.row{gap:12px}div.row:not(.tight)>.grow{flex-basis:100%}.row .num{font-size:20px}.preview{padding:5px}h2{font-size:18px}.btn,button{padding:9px 15px;font-size:13px}.small{padding:5px 11px}.grid{gap:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* The preview and the next conversation use the same reading width. */
+.waPreview{position:sticky;top:22px;background:#f5f5f5;padding:clamp(18px,3vw,32px);margin-top:14px;min-width:0}
+.waPreview p,.waPreview label{margin-top:14px}
+.waMessage{white-space:pre-wrap;overflow-wrap:anywhere;max-width:38ch;background:white;padding:16px 20px;margin:22px 0 20px auto;border-radius:20px 0 20px 20px;position:relative;font-size:16px;line-height:1.55}
+.waMessage::after{content:"";position:absolute;top:0;right:-10px;border-top:12px solid white;border-right:11px solid transparent}
+.waScroll{max-height:300px;overflow:auto;margin-bottom:12px}
+.waScroll .row{cursor:pointer;gap:10px}
+.waScroll label>span{margin:0;overflow-wrap:anywhere}
+.waScroll small{display:block;font-weight:400}
+#waOrders:not(:empty),#waNext>p{margin-top:14px}
+#waForm details{margin:14px 0}
+#waForm details[open]{margin-bottom:30px}
+#waForm .actions button{padding-inline:14px}
+#waForm .check{font-weight:500}
+@media(max-width:800px){.waPreview{position:static}.waMessage{max-width:100%}}

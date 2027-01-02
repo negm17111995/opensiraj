@@ -37,3 +37,29 @@ test('only a GitHub checkout can infer a release URL and no user details are for
   assert.equal(releaseURL('https://github.com.example.org/Example/kashaf'),null);
   assert.equal(releaseURL('https://token@github.com/Example/kashaf.git'),null);
 });
+
+test('hosted setup pins the desktop package and uses an OS-specific private Node distribution',async()=>{
+  const {bootstrap}=await import('../worker/bootstrap.js');
+  const {release,clientSHA256}=await import('../worker/release.js');
+  const {version,download}=await import('../src/catalog.js');
+  assert.equal(release,version);
+  const {macOS_or_Linux,Windows_x64}=bootstrap();
+  for(const p of [macOS_or_Linux,Windows_x64]){
+    const cmd=p.args.at(-1);
+    assert.ok(cmd.includes(download) && cmd.includes(clientSHA256));
+    assert.ok(cmd.includes('https://nodejs.org/dist/'));
+    assert.doesNotMatch(cmd,/\bsudo\b|ExecutionPolicy|Invoke-Expression|setx /i);
+  }
+  assert.equal(macOS_or_Linux.command,'/bin/sh');
+  assert.equal(Windows_x64.command,'powershell.exe');
+});
+test('bootstrap fails before extraction on a damaged runtime',async t=>{
+  if(process.platform==='win32')return t.skip('POSIX installer only');
+  const {bootstrap}=await import('../worker/bootstrap.js');
+  const {command,args}=bootstrap().macOS_or_Linux;
+  const dir=await mkdtemp(join(tmpdir(),'opensiraj-bootstrap-'));
+  t.after(()=>rm(dir,{recursive:true,force:true}));
+  await writeFile(join(dir,'curl'),'#!/bin/sh\nfor out do :; done\nprintf corrupt > "$out"\n',{mode:0o700});
+  await assert.rejects(promisify(execFile)(command,args,{env:{HOME:dir,PATH:dir+':/usr/bin:/bin'}}),/integrity check failed/);
+  assert.deepEqual(await readdir(join(dir,'.opensiraj','runtime')),[]);
+});

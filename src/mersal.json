@@ -1,31 +1,31 @@
 {
-  "engine": "0.3.0",
-  "base": "https://github.com/negm17111995/opensiraj/releases/download/v0.6.0/",
+  "engine": "0.4.0",
+  "base": "https://github.com/negm17111995/opensiraj/releases/download/v0.7.0/",
   "assets": {
     "darwin-arm64": {
-      "name": "mersal-engine-0.6.0-darwin-arm64",
-      "sha256": "362e06ded64bc0ee3c47cbf5d033566a4fbacf56de2c7886452c3c84e87c04a7",
-      "size": 11682576
-    },
-    "darwin-x64": {
-      "name": "mersal-engine-0.6.0-darwin-x64",
-      "sha256": "e1f6f94fceb396769b7c08e4ec6602d80979bdfddbe55a2180c7617737a5329e",
-      "size": 12232240
-    },
-    "linux-arm64": {
-      "name": "mersal-engine-0.6.0-linux-arm64",
-      "sha256": "083c6a691549e8947acdd782d8c8f81e0a49d28b734c52b72355413bd3bb1a7f",
-      "size": 12599304
-    },
-    "linux-x64": {
-      "name": "mersal-engine-0.6.0-linux-x64",
-      "sha256": "6447343d2cd3161c857f38ac4a0d38241a42d51a1eab2e40e34857b9e3218bc0",
-      "size": 13612136
+      "name": "mersal-engine-0.7.0-darwin-arm64",
+      "sha256": "5b6ec8024dbef7b347b5c3d6a2c93d31c33cee0be197934adb7afc086e2df0b1",
+      "size": 11732400
     },
     "win32-x64": {
-      "name": "mersal-engine-0.6.0-win32-x64.exe",
-      "sha256": "b9700d93aa5da03b965abdbd0ad35ec3835e3d7907fd1b21c2746878df4250a1",
-      "size": 15070720
+      "name": "mersal-engine-0.7.0-win32-x64.exe",
+      "sha256": "8a58b1643a0dff0bfefc71c53c896084807004125b1bb7fbd45a933e815e69a8",
+      "size": 15127552
+    },
+    "darwin-x64": {
+      "name": "mersal-engine-0.7.0-darwin-x64",
+      "sha256": "dadc711319b8dba970b4c5e8b384cc5d55f1adc8439f98b7a05c30c3a4010acd",
+      "size": 12432928
+    },
+    "linux-x64": {
+      "name": "mersal-engine-0.7.0-linux-x64",
+      "sha256": "ffe68b0e519339eef68d3652bd0f8b3ff6b0f64a58e38ed71259619ff76def33",
+      "size": 13707000
+    },
+    "linux-arm64": {
+      "name": "mersal-engine-0.7.0-linux-arm64",
+      "sha256": "4115ef10c7487ce9bcf12dd68436a491705f3cf2fea5848206cb0f877476d815",
+      "size": 12688904
     }
   }
 }

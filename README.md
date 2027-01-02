@@ -19,7 +19,7 @@ Choose local MCP for contact details, inbox messages and CSV data. Your MCP host
 
 ## Connect your agent
 
-Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor install links, the [Claude Desktop bundle](https://github.com/negm17111995/opensiraj/releases/download/v0.6.0/opensiraj-0.6.0.mcpb) and a copyable configuration. Choose one connection.
+Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor install links, the [Claude Desktop bundle](https://github.com/negm17111995/opensiraj/releases/download/v0.7.0/opensiraj-0.7.0.mcpb) and a copyable configuration. Choose one connection.
 
 | Connection | How it runs |
 |---|---|
@@ -27,10 +27,16 @@ Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor i
 | Desktop bundle | Open the .mcpb file in a compatible host and review its permissions. The bundle includes the client and its JavaScript dependencies. The host must provide a compatible Node runtime. |
 | Remote MCP over Streamable HTTP | Add `https://opensiraj.com/mcp`. Discover actions and prepare a local command. An agent with approved local execution can run it on your computer. A cloud-only client cannot install software or search your desktop by URL alone. |
 
+### Starting without Node.js
+
+Paste the MCP URL into an agent that can run commands on your desktop. Ask it to set up OpenSiraj and approve the installation. The hosted `setup_guide` returns a `bootstrap` command for macOS and Linux and one for Windows x64. The agent checks prerequisites and runs only the matching command when Node.js, npm or npx is missing. It installs a private Node.js distribution including npm, the pinned client and both engines inside your home folder. It checks SHA-256 before extraction and leaves your system PATH, shell profile and global packages alone.
+
+The installer requires curl and tar, plus sha256sum or shasum on Unix or PowerShell on Windows. Copy the final JSON line as the command and args for your local MCP server if needed. For a pending native request, append `run` to those args and pass the code through stdin. Your host controls local execution and may request more than one approval. The URL cannot give a cloud agent access to your machine.
+
 For npx, use Node.js 22.13+ with npm. The first native action can take a few minutes. If the host times out during a large download, run setup in a terminal first.
 
 ```sh
-npx --yes --ignore-scripts https://github.com/negm17111995/opensiraj/releases/download/v0.6.0/opensiraj-0.6.0.tgz install
+npx --yes --ignore-scripts https://github.com/negm17111995/opensiraj/releases/download/v0.7.0/opensiraj-0.7.0.tgz install
 ```
 
 Try asking your agent to preview dental clinics in Dubai. Confirm the area, then ask for five named contacts within 20 MB and review the evidence for each contact.
@@ -43,7 +49,7 @@ In Claude Code or another agent with local command access, ask it to open Kashaf
 
 ## Desktop interface
 
-Download the [universal client ZIP](https://github.com/negm17111995/opensiraj/releases/download/v0.6.0/opensiraj-0.6.0.zip) or clone this repository.
+Download the [universal client ZIP](https://github.com/negm17111995/opensiraj/releases/download/v0.7.0/opensiraj-0.7.0.zip) or clone this repository.
 
 Install Node.js 22.13+ or 24. Extract the ZIP if applicable and open a terminal in the folder containing package.json.
 
@@ -135,6 +141,10 @@ async () => codemode.search_businesses({trades:["dentist"], places:["Dubai"], se
 Each address comes with six separate scores from 0 to 100: whether its domain takes mail, whether the mailbox exists, whether it belongs to the company, whether it belongs to that person, how recent the evidence is, and how well it suits what you offer. An empty score means that nobody knows. An address that could belong to more than one person is given to none of them.
 
 Domain checks cannot prove that an individual mailbox exists. Candidate names drawn only from signage, page order or email text require review. In-flight requests can take usage above the chosen budget. A stopped source may need time before a search can continue.
+
+## WhatsApp campaigns
+
+Select **New WhatsApp campaign** in Mersal or ask your agent to call `prepare_whatsapp_campaign`. See [the WhatsApp walkthrough](mersal/README.md#whatsapp). `whatsapp_queue` shows progress. Only select people who opted in. Each message is reviewed and sent by a person in WhatsApp.
 
 ## Mersal
 

@@ -4,7 +4,7 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 
 // ---- what things are called
 
-const sections = { home: 'Home', contacts: 'Audience', campaigns: 'Campaigns', inbox: 'Replies', calendar: 'Meetings', log: 'Log', settings: 'Settings' }
+const sections = { home: 'Home', contacts: 'Audience', campaigns: 'Campaigns', whatsapp: 'WhatsApp', inbox: 'Replies', calendar: 'Meetings', log: 'Log', settings: 'Settings' }
 
 // What the check of an address came to: its name, its color, and what that means.
 const states = {
@@ -200,7 +200,7 @@ function home() {
   ]
   return `<section class="hero"><div><h1>${active.length ? 'Your campaigns' : 'Start your first campaign'}</h1><p>${ready ? 'Pick a group, write the message and choose when to follow up.' : 'Bring people in from Kashaf or a file. Every address is checked, and nothing is sent until you approve it.'}</p>${link(cta[0], cta[1])}</div>${art}</section>
   <section class="metrics">${metrics.map(([k, v]) => `<div><strong>${v}</strong><span>${k}</span></div>`).join('')}</section>
-  <div id="alerts">${alertBar()}</div>${comeBack()}${active.length ? `<div class="line top"><h2>Campaigns</h2>${link('new', 'New campaign')}</div>${listCampaigns()}` : `<h2>Three steps</h2>${steps.map(([go, h, t, done], i) => `<a class="row" href="#${go}"><span class="num">${i + 1}</span><div class="grow"><h3>${h}</h3><p>${t}</p></div>${done ? badge(['Done', 'ok']) : ''}</a>`).join('')}`}`
+  <div id="alerts">${alertBar()}</div>${comeBack()}<div class="line top"><h2>${active.length ? "Campaigns" : "Get started"}</h2>${campaignButtons()}</div>${active.length ? listCampaigns() : `<h3>Three steps for email</h3>${steps.map(([go, h, t, done], i) => `<a class="row" href="#${go}"><span class="num">${i + 1}</span><div class="grow"><h3>${h}</h3><p>${t}</p></div>${done ? badge(['Done', 'ok']) : ''}</a>`).join('')}`}`
 }
 
 // ---- audience
@@ -303,7 +303,7 @@ function sample(i = 0) {
 
 function campaigns() {
   const next = d.stats.next_slot > Date.now() / 1000 ? 'the next one can go ' + time(d.stats.next_slot) : 'the next one can go now'
-  return title('Campaigns', link('new', 'New campaign')) + `<div id="alerts">${alertBar()}</div><section class="note">${d.stats.today} of ${d.stats.limit} sent today, ${next}.<p>Messages go out while Mersal is open and connected to your mail.</p></section>${listCampaigns() || '<p>No campaigns yet.</p>'}`
+  return title('Campaigns', campaignButtons()) + `<div id="alerts">${alertBar()}</div><section class="note">${d.stats.today} of ${d.stats.limit} sent today, ${next}.<p>Messages go out while Mersal is open and connected to your mail.</p></section>${listCampaigns() || '<p>No campaigns yet.</p>'}`
 }
 const label = s => sentence(places[s.at][0]) + (s.why && s.why !== 'wait' ? ', ' + (reasons[s.why] || s.why) : '')
 function recipient(x) {
@@ -477,6 +477,163 @@ async function lookUp() {
   } catch (err) { if ($('#hint')) $('#hint').innerHTML = `<p class="note danger">${esc(err.message)}</p>` }
 }
 
+// ---- WhatsApp. A draft stays on this computer until the user opens the chat.
+const campaignButtons = () => `<div class="actions">${link('new', 'New campaign')}${link('whatsapp/new', 'New WhatsApp campaign', 'light')}</div>`
+const waExample = 'Hi {{name}},\n\nThanks for asking about our services. Would a short example for {{company}} be useful?\n\nReply STOP to opt out.'
+let waHead, waProposal, waDraft, waTimer
+function whatsapp() {
+  if (ref !== 'new') return title('WhatsApp', link('whatsapp/new', 'New WhatsApp campaign')) +
+    `<div class="grid"><section id="waNext" aria-live="polite">Checking the queue…</section>
+    <aside><div class="line"><h2>Campaigns</h2>${act('waRefresh','Refresh')}</div><div id="waList"></div>
+    <details class="top"><summary>Record an opt-out</summary>
+    <form id="waStop">${field('phone','WhatsApp number with country code','','tel','required placeholder="+44 …"')}<div class="actions"><button>Block this number</button></div></form></details></aside></div>`
+  const preset = waProposal || {}
+  waProposal = null
+  waDraft = { ticket: crypto.randomUUID(), rows: [], order: preset.order }
+  return title('New WhatsApp campaign', link('whatsapp','View queue','light')) +
+    `<div class="grid"><form id="waForm">
+      ${field('name','Campaign name',preset.name,'text','required maxlength="100" placeholder="Trade rates for partners"')}
+      <div class="line top"><h2>Recipients</h2>${act('waSearch','Load Kashaf searches')}</div>
+      <p>Choose people who asked to hear from you on WhatsApp. A listed number alone does not give permission.</p>
+      <div id="waOrders"></div>
+      <div id="waContacts"></div>
+      <details><summary>Add a number manually</summary>
+      <div class="formgrid">${field('phone','International number','','tel','placeholder="+44 …"')}${field('person','First name')}${field('company','Company')}${field('city','City')}${field('trade','Trade')}${act('waAdd','Add recipient','','light')}</div></details>
+      <h2 class="top">Message</h2>
+      <div class="actions">${['name','company','trade','city'].map(x=>act('waInsert','{{'+x+'}}',x)).join('')}</div>
+      ${area('body','Personalize the text', preset.body ?? waExample,7,'required maxlength="1200"')}
+      <p>If a number has no verified name, “Hi {{name}}” becomes “Hi there”.</p>
+      <div class="top">${field('proof','How and when did they opt in?', '', 'text','required minlength="4" maxlength="300" placeholder="For example, a WhatsApp request on 2 May"')}</div>
+      <label class="check"><input type="checkbox" name="consent" required> Each selected recipient opted in to these WhatsApp messages.</label>
+      <div class="actions"><button>Save and check</button>${link('whatsapp','Cancel','light')}</div>
+    </form>
+    <aside class="waPreview"><div class="line"><h2>Message preview</h2><span class="pill" id="waCount"></span></div>
+      <div id="waWho"></div><p id="waFor"></p><div class="waMessage" id="waText" dir="auto"></div>
+      <p id="waLength"></p><p>Review each draft in WhatsApp before pressing Send. Mersal opens up to 40 chats in any 24 hours across all campaigns.</p>
+    </aside></div>`
+}
+function waSelected(){
+  return $$('#waContacts input:checked').map(x=>waDraft.rows[+x.value])
+}
+function waPreview(){
+  const f=$('#waForm')
+  if (!f) return
+  const chosen=waSelected(), index=Number($('#waWho select')?.value)||0
+  const p=chosen[index] || chosen[0] || {name:'Alex',company:'Example Travel',city:'London',trade:'travel agencies'}
+  const body=f.elements.body.value.replace(/{{\s*(name|company|city|trade)\s*}}/g,(_,key)=>p[key] || (key==='name'?'there':'[missing '+key+']'))
+  $('#waCount').textContent=many(chosen.length,'recipient')
+  $('#waFor').textContent=chosen.length?[p.company,p.phone].filter(Boolean).join(' · '):'Sample with fictional details'
+  $('#waText').textContent=body
+  $('#waLength').textContent=number([...body].length)+' characters'
+}
+function waChoice(){
+  const chosen=waSelected()
+  $('#waWho').innerHTML=chosen.length>1?select('recipient','Preview for',chosen.map((x,i)=>[i,x.company || x.phone]),0):''
+  waPreview()
+}
+function waRows(rows, checked){
+  const seen=new Set(waDraft.rows.map(x=>x.phone))
+  const extra=rows.filter(x=>!seen.has(x.phone))
+  if(!extra.length) return toast(rows.length?'These numbers are already listed.':'No eligible numbers marked WhatsApp in that search.')
+  if(!$('#waRecipients')) $('#waContacts').innerHTML='<div class="waScroll" id="waRecipients"></div>'
+  const first=waDraft.rows.length
+  waDraft.rows.push(...extra)
+  $('#waRecipients').insertAdjacentHTML('beforeend',extra.map((p,i)=>`<label class="row tight">
+    <input type="checkbox" value="${first+i}" ${checked?'checked':''}><span class="grow">${esc([p.name,p.company].filter(Boolean).join(' · ')||p.phone)}
+    <small>${esc([p.phone,p.city].filter(Boolean).join(' · '))}</small></span></label>`).join(''))
+  waChoice()
+}
+async function waSearch(){
+  const current=waDraft
+  const rows=await api('orders')
+  if (!$('#waOrders') || current!==waDraft) return
+  $('#waOrders').innerHTML=rows.length?select('order','Search in Kashaf',rows.map(x=>[x.id,nameOf(x)]),current.order)+
+    `<div class="actions">${act('waLoad','Show WhatsApp numbers','','light')}</div>`:'<p>No searches yet. Open Kashaf to find businesses, or add a number below.</p>'
+}
+async function waQueue(){
+  const {campaigns,head,used,limit,next,active}=await api('wa_status')
+  if (!$('#waNext')) return
+  clearTimeout(waTimer)
+  if(next && head?.state==='waiting') waTimer=setTimeout(()=>{if($('#waNext'))attempt(waQueue)},Math.min(86401000,Math.max(1000,next*1000-Date.now()+350)))
+  waHead=head
+  const review=head?.state==='review'
+  $('#waNext').innerHTML=`<div class="line"><h2>${review?'Check the open chat':head?'Next conversation':'Queue empty'}</h2>
+    <span class="pill">${used} of ${limit} opened in 24h</span></div>`+(head?
+    `<p>${esc(head.name)}</p><section class="waPreview"><h3>${esc(head.company||head.phone)}</h3><p>${esc(head.phone)}</p>
+      <div class="waMessage" dir="auto">${esc(head.message)}</div>
+      <p>${review?'Check WhatsApp first. Mark sent only if you pressed Send. Skipping still counts the opened chat.':head.blocked?'This contact is blocked. Skip to continue.':next?'Available after '+new Date(next*1000).toLocaleString('en-GB')+'. Refresh when ready.':'Use this browser’s WhatsApp account. You review and press Send in WhatsApp.'}</p>
+      ${!review&&!next&&!head.blocked?select('waClient','Open with',[['web','WhatsApp Web in this browser'],['link','WhatsApp link (wa.me)']],'web'):''}
+      <div class="actions">${review?act('waSent','Mark sent',head.id,''):!next&&!head.blocked?act('waOpen','Open in WhatsApp',head.id,''):''}
+      ${act('waSkip','Skip',head.id,'light')}${act('waBlock','Opted out',head.id,'light')}</div></section>`:
+    '<p>Choose New WhatsApp campaign to prepare a message for people who opted in.</p>')+
+    '<p>Campaigns run in order. All share one rolling limit on this computer. WhatsApp can apply its own restrictions. Record any STOP requests here.</p>'
+  $('#waList').innerHTML=campaigns.map(c=>`<div class="row"><div class="grow"><h3>${esc(c.name)}</h3>
+    <p>${c.sent} marked sent · ${c.left} left · ${c.total-c.left-c.sent} skipped or blocked</p></div>
+    ${badge([c.stopped?'Stopped':c.id===active?'Current':c.left?'Queued':'Finished',c.id===active?'ok':''])}${c.left?act('waCancel','Stop',c.id):''}</div>`).join('')||'<p>No campaigns yet.</p>'
+}
+async function waClick(op,id){
+  const f=$('#waForm')
+  if(op==='waSearch')return waSearch()
+  if(op==='waLoad'){
+    const current=waDraft
+    const r=await api('wa_people',{order:+f.elements.order.value})
+    if(!$('#waForm') || current!==waDraft)return
+    if(r.limited)toast('Checked the first 10,000 results. Narrow your search for more.')
+    return waRows(r.people,false)
+  }
+  if(op==='waAdd'){
+    const val=k=>f.elements[k].value.trim().slice(0,160)
+    const phone=val('phone').replace(/[ ().-]/g,'')
+    if(!/^\+[1-9][0-9]{6,14}$/.test(phone)) throw Error('Enter + followed by the country code and number.')
+    waRows([{phone,company:val('company'),name:val('person'),trade:val('trade'),city:val('city')}],true)
+    for(const k of ['phone','company','person','trade','city'])f.elements[k].value=''
+    return
+  }
+  if(op==='waInsert'){
+    const field=f.elements.body
+    field.setRangeText('{{'+id+'}}',field.selectionStart,field.selectionEnd,'end')
+    field.focus()
+    return waPreview()
+  }
+  if(op==='waRefresh')return waQueue()
+  if(op==='waCancel'){
+    if(!confirm('Stop this campaign and skip all remaining conversations?'))return
+    await api('wa_cancel',{id:+id})
+    return waQueue()
+  }
+  const item=waHead
+  if(!item || +id!==item.id)return waQueue()
+  if(op==='waOpen'){
+    const useWeb=$('[name=waClient]')?.value==='web'
+    const tab=window.open('about:blank','_blank')
+    if(!tab)throw Error('Allow pop-ups for Mersal to open WhatsApp.')
+    tab.opener=null
+    try {
+      const {url}=await api('wa_open',{id:item.id,state:item.state})
+      if(!/^https:\/\/wa\.me\/[1-9][0-9]+\?text=/.test(url))throw Error('Check the WhatsApp number.')
+      const link=new URL(url)
+      const web=new URL('https://web.whatsapp.com/send')
+      web.searchParams.set('phone',link.pathname.slice(1))
+      web.searchParams.set('text',link.searchParams.get('text'))
+      tab.location.replace(useWeb?web.href:url)
+    } catch(err) { tab.close(); throw err }
+    finally { await waQueue() }
+    return
+  }
+  if(op==='waBlock'){
+    if(!confirm('Block '+item.phone+' in all WhatsApp campaigns?'))return
+    await api('wa_optout',{phone:item.phone})
+  }else if(op==='waSkip'||op==='waSent')await api(op==='waSkip'?'wa_skip':'wa_sent',{id:item.id,state:item.state})
+  return waQueue()
+}
+async function waSave(v){
+  const people=waSelected()
+  if(!people.length)throw Error('Select WhatsApp recipients or add a number first.')
+  if(!confirm('Queue '+many(people.length,'conversation')+' for manual review? You send each message in WhatsApp.'))return
+  await api('wa_queue',{name:v.name,body:v.body,proof:v.proof,consent:v.consent==='on',ticket:waDraft.ticket,people})
+  location.hash='whatsapp'
+}
+
 // ---- moving about
 
 // Says whether anything is new.
@@ -499,8 +656,15 @@ async function draw() {
   paint()
 }
 function paint() {
+  clearTimeout(waTimer)
   $('nav').innerHTML = Object.entries(sections).map(([k, v]) => `<a class="${k === (page === 'new' ? 'campaigns' : page) ? 'active' : ''}" href="#${k}">${v}</a>`).join('')
-  $('main').innerHTML = ({ home, contacts: audience, new: compose, campaigns, inbox, calendar, log, settings })[page]()
+  $('main').innerHTML = ({ home, contacts: audience, new: compose, campaigns, whatsapp, inbox, calendar, log, settings })[page]()
+  if (page === 'whatsapp') {
+    if (ref === 'new') {
+      waPreview()
+      if (waDraft.order) attempt(waSearch)
+    } else attempt(waQueue)
+  }
   if (page === 'contacts') {
     attempt(people)
     searches()
@@ -522,6 +686,11 @@ async function attempt(fn, b) {
 async function agentReview(id) {
   history.replaceState(null, '', '#home')
   const { action, args } = await api('agent_take', { id })
+  if (action === 'whatsapp') {
+    waProposal = args
+    history.replaceState(null, '', '#whatsapp/new')
+    return draw()
+  }
   if (action === 'settings') {
     history.replaceState(null, '', '#settings')
     await draw()
@@ -589,6 +758,8 @@ const arrive = async () => {
 }
 window.addEventListener('hashchange', () => { window.scrollTo(0, 0); attempt(arrive) })
 document.addEventListener('input', e => {
+  if (e.target.closest('#waContacts')) return waChoice()
+  if (e.target.closest('#waForm')) return waPreview()
   if (e.target.closest('#compose')) sample(Math.max(0, $$('.step').indexOf(e.target.closest('.step'))))
   if (e.target.closest('#settings')) sample()
   if (['filter', 'only', 'search'].includes(e.target.name)) attempt(people)
@@ -615,6 +786,13 @@ document.addEventListener('submit', e => {
   const f = e.target, v = data(f), id = f.dataset.id
   attempt(async () => {
     switch (f.id) {
+      case 'waForm': return waSave(v)
+      case 'waStop':
+        if(!confirm('Remove this number from all current and future WhatsApp campaigns?'))return
+        await api('wa_optout',{phone:v.phone})
+        f.reset()
+        toast('Number blocked in WhatsApp campaigns.')
+        return waQueue()
       case 'csv': {
         if (v.file.size > 1500000) throw Error('Split the file into parts of up to 1.5 MB')
         const r = await api('import', { group: v.group, csv: await v.file.text() })
@@ -677,6 +855,7 @@ document.addEventListener('click', e => {
   if (!b) return
   const [op, how] = b.dataset.do.split(':'), { id } = b.dataset
   attempt(async () => {
+    if (op.startsWith('wa') && page === 'whatsapp' && op !== 'wait') return waClick(op,id)
     const m = d.meetings.find(x => x.id === id)
     switch (op) {
       case 'close': return dlg.close()

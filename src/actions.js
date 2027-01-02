@@ -89,6 +89,8 @@ export function desktopActions(tool,client,mersal,{id,area,limits,signs,page,tex
   const domain=z.string().max(253).regex(/^[a-zA-Z0-9.-]*$/);
   const url=z.string().max(500).regex(/^(?:https:\/\/[^@\s]+)?$/);
   const message={subject:z.string().trim().min(1).max(180).regex(/^[^\r\n]+$/),body:z.string().min(1).max(3000)};
+  propose('prepare_whatsapp_campaign','Prepare a WhatsApp campaign in Mersal. Optional fields are {{name}}, {{company}}, {{trade}} and {{city}}. Only the user selects opted-in contacts, verifies permission and presses Send inside WhatsApp.',{name:z.string().trim().min(1).max(100),body:z.string().trim().min(1).max(1200),order:id.optional()},'whatsapp');
+  tool('whatsapp_queue','Check campaign progress, the shared rolling limit and the next opening time. Counts reflect local handoffs and manual confirmations, never delivery receipts.',{},()=>mersal('wa_status',{}),'read','mersal');
   read('mail_configuration','Inspect sender, brand, SMTP, IMAP, DKIM, limits and connection diagnostics. Only credential presence is returned.',{},'state',
     ({settings,credentials,has_logo,dns,check,keeps,remember,starts,stats})=>({settings,credentials,has_logo,dns,check,keeps,remember,starts,issue:stats.issue,synced:stats.synced}));
   read('discover_mail_servers','Look up the mailbox provider, hosts and DKIM selector with permission. Confirm details with the user.',{from:email},'find');

@@ -71,7 +71,7 @@ export async function startMersal(){
   throw Error('Mersal could not start. Close any other copy of it, then try again.');
 }
 export async function mersal(op,args={}){
-  if(!['status','draft','inbox','reply','meeting','import','open','agent_read','agent_manage','agent_prepare'].includes(op))throw Error('Review this action in Mersal');
+  if(!['status','draft','inbox','reply','meeting','import','open','agent_read','agent_manage','agent_prepare','wa_status'].includes(op))throw Error('Review this action in Mersal');
   if(!starting)starting=startMersal().finally(()=>{starting=undefined});
   await starting;
   if(op==='open'){
@@ -82,7 +82,7 @@ export async function mersal(op,args={}){
     });
     return {dashboard:origin+'/'};
   }
-  if(op==='import'||['orders','cleanup','seek'].includes(args.action)){
+  if(op==='import'||(args.action==='whatsapp' && args.args?.order)||['orders','cleanup','seek'].includes(args.action)){
     const {local}=await import('./sdk.js');
     const {ensure}=await import('./runtime.js');
     await ensure(await local());
