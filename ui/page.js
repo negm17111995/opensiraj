@@ -358,11 +358,17 @@ const orderView = (order) => {
     target.textContent = `${number(order.done)} saved + ${number(Number(extraCount.value))} new = ${number(order.done + Number(extraCount.value))} ready`;
   };
   extraCount.oninput = showTarget;
+  const needsData = () => {
+    const cap = order.spec.megabytes;
+    if (!cap) return false;
+    const remaining = cap * 1e6 - order.bytes;
+    return remaining <= 0 || (order.can_expand && remaining < 1e6);
+  };
   const toggleMore = () => {
     extend.hidden = !extend.hidden;
     if (extend.hidden) return;
     const cap = order.spec.megabytes;
-    const spent = cap && order.bytes >= cap * 1e6;
+    const spent = needsData();
     extraLabel.hidden = !cap;
     extraData.value = spent ? 30 : 0;
     extraData.min = spent ? 1 : 0;
@@ -373,17 +379,18 @@ const orderView = (order) => {
     const { counts, bytes, state, note, done, sources = [], reading = [], seconds } = order, { want, megabytes } = order.spec;
     const busy = state === "running" || state === "waiting";
     line.replaceChildren(star(state === "running" ? "works" : busy ? "" : "held"), live, doing);
-    live.textContent = state === "waiting" ? "Waiting for the one before it to finish" : state === "running" ? (reading.length ? `Reading ${listed(reading.slice(0, 3).map(within))}` : "Looking for companies") : note || "Stopped";
+    const work = reading.length ? `Reading ${listed(reading.slice(0, 3).map(within))}` : "Looking for companies";
+    live.textContent = state === "waiting" ? "Waiting for the one before it to finish" : state === "running" ? note || work : note || "Stopped";
 
-    const hit = want && done >= want, spent = megabytes && bytes >= megabytes * 1e6;
-    const left = sources.some((s) => s.waiting > 0 || s.unanswered > 0) || counts.unread > 0;
+    const hit = want && done >= want, spent = needsData();
+    const left = order.can_expand || sources.some((s) => s.waiting > 0 || s.unanswered > 0) || counts.unread > 0;
     const skipped = sources.find((s) => s.id === "extra")?.unanswered || 0;
     if (busy) extend.hidden = true;
     if (!busy && skipped && !live.textContent.includes("Skipped")) live.textContent += ` · Skipped ${number(skipped)} ${skipped === 1 ? "area" : "areas"}`;
     doing.replaceChildren();
     if (busy) doing.append(button("Stop", "line small", () => ask(`orders/${order.id}/stop`, {}).then(() => say("It finishes what it has in hand, then stops")).catch(tell), "pause"));
     else if (left) {
-      if (!hit && (state !== "done" || spent)) doing.append(button(spent ? "Add 30 MB and continue" : "Continue", "line small", () => resume(spent ? {add_mb: 30} : {}).catch(tell), "play"));
+      if (!hit && (state !== "done" || spent || (order.can_expand && (want || megabytes)))) doing.append(button(spent ? "Add 30 MB and continue" : "Continue", "line small", () => resume(spent ? {add_mb: 30} : {}).catch(tell), "play"));
       doing.append(button("Find more", "small", toggleMore, "add"));
     }
     promote.hidden = busy || !total || filter.grade === "ready";

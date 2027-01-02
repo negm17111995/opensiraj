@@ -12,7 +12,7 @@ The MCP server, desktop UI, CLI, SDK, installer, exports, examples and tests are
 
 ## Connect your agent
 
-Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor install links, the [Claude Desktop bundle](https://github.com/negm17111995/opensiraj/releases/download/v0.5.1/opensiraj-0.5.1.mcpb) and a copyable configuration. Choose one connection.
+Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor install links, the [Claude Desktop bundle](https://github.com/negm17111995/opensiraj/releases/download/v0.5.2/opensiraj-0.5.2.mcpb) and a copyable configuration. Choose one connection.
 
 | Connection | How it runs |
 |---|---|
@@ -23,7 +23,7 @@ Open **[opensiraj.com/mcp](https://opensiraj.com/mcp)** for VS Code and Cursor i
 For npx, use Node.js 22.13+ with npm. The first native action can take a few minutes. If the host times out during a large download, run setup in a terminal first.
 
 ```sh
-npx --yes --ignore-scripts https://github.com/negm17111995/opensiraj/releases/download/v0.5.1/opensiraj-0.5.1.tgz install
+npx --yes --ignore-scripts https://github.com/negm17111995/opensiraj/releases/download/v0.5.2/opensiraj-0.5.2.tgz install
 ```
 
 Try asking your agent to preview dental clinics in Dubai. Confirm the area, then ask for five named contacts within 20 MB and review the evidence for each contact.
@@ -36,7 +36,7 @@ In Claude Code or another agent with local command access, ask it to open Kashaf
 
 ## Desktop interface
 
-Download the [universal client ZIP](https://github.com/negm17111995/opensiraj/releases/download/v0.5.1/opensiraj-0.5.1.zip) or clone this repository.
+Download the [universal client ZIP](https://github.com/negm17111995/opensiraj/releases/download/v0.5.2/opensiraj-0.5.2.zip) or clone this repository.
 
 Install Node.js 22.13+ or 24. Extract the ZIP if applicable and open a terminal in the folder containing package.json.
 
